@@ -67,7 +67,7 @@
 
     canvas {
       max-width: 100vw;
-      max-height: 74vh;
+      max-height: 76vh;
       display: block;
     }
 
@@ -181,11 +181,11 @@
 
     const canvas = document.getElementById("c");
     const ctx = canvas.getContext("2d");
-    const W = 960, H = 700;
+    const W = 1040, H = 740;
     canvas.width = W;
     canvas.height = H;
 
-    const bgDots = Array.from({ length: 155 }, () => ({
+    const bgDots = Array.from({ length: 165 }, () => ({
       x: Math.random() * W,
       y: Math.random() * H,
       c: Math.random() > 0.8 ? "+" : (Math.random() > 0.45 ? "*" : "."),
@@ -202,9 +202,9 @@
     }
 
     function shadeRgb(rgb, factor) {
-      const r = Math.max(35, Math.min(255, Math.round(rgb[0] * factor)));
-      const g = Math.max(35, Math.min(255, Math.round(rgb[1] * factor)));
-      const b = Math.max(35, Math.min(255, Math.round(rgb[2] * factor)));
+      const r = Math.max(38, Math.min(255, Math.round(rgb[0] * factor)));
+      const g = Math.max(38, Math.min(255, Math.round(rgb[1] * factor)));
+      const b = Math.max(38, Math.min(255, Math.round(rgb[2] * factor)));
       return `rgb(${r},${g},${b})`;
     }
 
@@ -212,7 +212,7 @@
       points3D.push({
         x, y, z,
         rgb: hexToRgb(hexColor),
-        light: Math.max(0.45, Math.min(1.2, light))
+        light: Math.max(0.48, Math.min(1.25, light))
       });
     }
 
@@ -228,146 +228,191 @@
         push3D(cx + x2, cy + y1, cz + z2, col, w);
       }
 
-      // Centro luminoso y definido
       const coreR = radius * 0.32;
-      for (let i = 0; i < 80; i++) {
-        const r = Math.sqrt(i / 80) * coreR;
+      for (let i = 0; i < 85; i++) {
+        const r = Math.sqrt(i / 85) * coreR;
         const a = i * 2.39996;
         const zDome = Math.sqrt(Math.max(0, 1 - (r * r) / (coreR * coreR + 0.1))) * (radius * 0.25);
-        putLocal(Math.cos(a) * r, Math.sin(a) * r, zDome, hexCenter, i % 2 === 0 ? 1.05 : 0.85);
+        putLocal(Math.cos(a) * r, Math.sin(a) * r, zDome, hexCenter, i % 2 === 0 ? 1.08 : 0.86);
       }
 
-      // Pétalos definidos con borde claro y sombra suave entre capas
       for (let p = 0; p < petals; p++) {
         const baseAng = (p / petals) * Math.PI * 2 + Math.sin(p * 2.1) * 0.06;
-        const lenMod = 0.9 + 0.18 * Math.sin(p * 3.7);
+        const lenMod = 0.92 + 0.18 * Math.sin(p * 3.7);
         const perp = baseAng + Math.PI / 2;
-        const layerLight = p % 2 === 0 ? 1.12 : 0.86;
+        const layerLight = p % 2 === 0 ? 1.14 : 0.88;
 
         for (let k = 0.12; k <= 1; k += 0.11) {
           const rad = (coreR * 0.8 + k * (radius - coreR * 0.8)) * lenMod;
           const halfW = Math.sin(k * Math.PI) * (radius * 0.24);
-          const zLift = Math.sin(k * Math.PI) * (radius * 0.34) + (p % 2 === 0 ? 4 : -3);
+          const zLift = Math.sin(k * Math.PI) * (radius * 0.36) + (p % 2 === 0 ? 4 : -3);
 
           for (let s = -1; s <= 1; s += 0.4) {
             const lx = Math.cos(baseAng) * rad + Math.cos(perp) * s * halfW;
             const ly = Math.sin(baseAng) * rad + Math.sin(perp) * s * halfW;
             const centerCrease = 1 - Math.abs(s) * 0.22;
-            const lightVal = (0.85 + 0.25 * k) * centerCrease * layerLight;
+            const lightVal = (0.86 + 0.26 * k) * centerCrease * layerLight;
             putLocal(lx, ly, zLift, k > 0.5 ? hexOuter : hexInner, lightVal);
           }
         }
       }
     }
 
-    function addSpireStem(bx, by, bz, topX, topY, topZ, hexCol) {
-      for (let k = 0; k <= 1; k += 0.07) {
-        const x = bx + (topX - bx) * k + Math.sin(k * Math.PI * 2) * 3;
-        const y = by + (topY - by) * k;
-        const z = bz + (topZ - bz) * k;
-        push3D(x, y, z, hexCol, 0.9 + 0.2 * k);
-        if (k > 0.3 && k < 0.92) {
-          push3D(x + 4, y + 2, z, hexCol, 0.85);
-          push3D(x - 4, y + 2, z, hexCol, 0.85);
+    // Hoja verde detallada con nervadura central
+    function addGreenLeafCluster(bx, by, bz, dirX, dirY, dirZ, length, width, colMain, colLight) {
+      const lenVec = Math.hypot(dirX, dirY, dirZ) || 1;
+      const dx = dirX / lenVec, dy = dirY / lenVec, dz = dirZ / lenVec;
+      const px = -dz, py = 0, pz = dx;
+      const pLen = Math.hypot(px, py, pz) || 1;
+      const nx = px / pLen, nz = pz / pLen;
+
+      for (let k = 0; k <= 1; k += 0.08) {
+        const curve = Math.sin(k * Math.PI) * 10;
+        const wNow = Math.sin(k * Math.PI) * width;
+        const cx = bx + dx * length * k;
+        const cy = by + dy * length * k - curve * 0.35;
+        const cz = bz + dz * length * k + curve * 0.45;
+
+        for (let w = -1; w <= 1; w += 0.35) {
+          const isVein = Math.abs(w) < 0.18;
+          push3D(
+            cx + nx * wNow * w,
+            cy,
+            cz + nz * wNow * w,
+            isVein ? colLight : colMain,
+            isVein ? 1.12 : (0.82 + 0.22 * k)
+          );
         }
       }
     }
 
+    // Tallos verdes gruesos y visibles con ramificaciones
+    function addGreenStem(sx, sy, sz, ex, ey, ez, colA, colB) {
+      for (let k = 0; k <= 1; k += 0.045) {
+        const x = sx + (ex - sx) * k + Math.sin(k * Math.PI * 1.5) * 4;
+        const y = sy + (ey - sy) * k;
+        const z = sz + (ez - sz) * k;
+        const col = k > 0.5 ? colA : colB;
+        push3D(x, y, z, col, 0.92);
+        push3D(x + 3.5, y, z, col, 0.82);
+        push3D(x - 3.5, y, z, col, 0.82);
+      }
+    }
+
+    function addSpireStem(bx, by, bz, topX, topY, topZ, hexCol) {
+      for (let k = 0; k <= 1; k += 0.065) {
+        const x = bx + (topX - bx) * k + Math.sin(k * Math.PI * 2) * 3.5;
+        const y = by + (topY - by) * k;
+        const z = bz + (topZ - bz) * k;
+        push3D(x, y, z, hexCol, 0.95 + 0.15 * k);
+        if (k > 0.25 && k < 0.95) {
+          push3D(x + 4.5, y + 2, z, "#4ade80", 0.9);
+          push3D(x - 4.5, y + 2, z, "#86efac", 0.9);
+        }
+      }
+    }
+
+    // Flores más grandes y abundantes en 360°
     const flowers = [
-      { x: 0,    y: -155, z: 12,   r: 45, p: 16, out: "#fef08a", inn: "#facc15", cen: "#b45309", tx: -0.2,  ty: 0.0 },
-      { x: 96,   y: -120, z: 80,   r: 42, p: 12, out: "#fecdd3", inn: "#fb7185", cen: "#be123c", tx: -0.1,  ty: 0.6 },
-      { x: -96,  y: -120, z: -80,  r: 42, p: 12, out: "#ddd6fe", inn: "#a78bfa", cen: "#6d28d9", tx: -0.1,  ty: -0.6 },
-      { x: 0,    y: -115, z: 102,  r: 41, p: 10, out: "#ffffff", inn: "#f1f5f9", cen: "#f59e0b", tx: 0.05,  ty: 0.0 },
-      { x: 0,    y: -115, z: -102, r: 41, p: 12, out: "#fed7aa", inn: "#fb923c", cen: "#c2410c", tx: 0.05,  ty: 3.14 },
+      { x: 0,    y: -175, z: 14,   r: 52, p: 16, out: "#fef08a", inn: "#facc15", cen: "#b45309", tx: -0.2,  ty: 0.0 },
+      { x: 112,  y: -135, z: 92,   r: 48, p: 12, out: "#fecdd3", inn: "#fb7185", cen: "#be123c", tx: -0.1,  ty: 0.6 },
+      { x: -112, y: -135, z: -92,  r: 48, p: 12, out: "#ddd6fe", inn: "#a78bfa", cen: "#6d28d9", tx: -0.1,  ty: -0.6 },
+      { x: 0,    y: -128, z: 118,  r: 47, p: 10, out: "#ffffff", inn: "#f1f5f9", cen: "#f59e0b", tx: 0.05,  ty: 0.0 },
+      { x: 0,    y: -128, z: -118, r: 47, p: 12, out: "#fed7aa", inn: "#fb923c", cen: "#c2410c", tx: 0.05,  ty: 3.14 },
 
-      { x: 138,  y: -58,  z: 52,   r: 40, p: 12, out: "#fbcfe8", inn: "#f472b6", cen: "#be185d", tx: 0.12,  ty: 0.8 },
-      { x: -138, y: -58,  z: 52,   r: 40, p: 14, out: "#fef08a", inn: "#eab308", cen: "#a16207", tx: 0.12,  ty: -0.8 },
-      { x: 138,  y: -58,  z: -52,  r: 40, p: 10, out: "#bae6fd", inn: "#38bdf8", cen: "#0369a1", tx: 0.12,  ty: 2.3 },
-      { x: -138, y: -58,  z: -52,  r: 40, p: 12, out: "#fecdd3", inn: "#f43f5e", cen: "#be123c", tx: 0.12,  ty: -2.3 },
+      { x: 162,  y: -66,  z: 62,   r: 46, p: 12, out: "#fbcfe8", inn: "#f472b6", cen: "#be185d", tx: 0.12,  ty: 0.8 },
+      { x: -162, y: -66,  z: 62,   r: 46, p: 14, out: "#fef08a", inn: "#eab308", cen: "#a16207", tx: 0.12,  ty: -0.8 },
+      { x: 162,  y: -66,  z: -62,  r: 46, p: 10, out: "#bae6fd", inn: "#38bdf8", cen: "#0369a1", tx: 0.12,  ty: 2.3 },
+      { x: -162, y: -66,  z: -62,  r: 46, p: 12, out: "#fecdd3", inn: "#f43f5e", cen: "#be123c", tx: 0.12,  ty: -2.3 },
 
-      { x: 58,   y: -85,  z: 88,   r: 36, p: 10, out: "#fef08a", inn: "#facc15", cen: "#b45309", tx: 0.08,  ty: 0.4 },
-      { x: -58,  y: -85,  z: -88,  r: 36, p: 10, out: "#fbcfe8", inn: "#f472b6", cen: "#be185d", tx: 0.08,  ty: -2.7 },
-      { x: 158,  y: -102, z: 12,   r: 37, p: 10, out: "#ede9fe", inn: "#a78bfa", cen: "#6d28d9", tx: -0.05, ty: 1.4 },
-      { x: -158, y: -102, z: -12,  r: 37, p: 10, out: "#ffedd5", inn: "#fb923c", cen: "#c2410c", tx: -0.05, ty: -1.4 },
+      { x: 68,   y: -95,  z: 102,  r: 42, p: 10, out: "#fef08a", inn: "#facc15", cen: "#b45309", tx: 0.08,  ty: 0.4 },
+      { x: -68,  y: -95,  z: -102, r: 42, p: 10, out: "#fbcfe8", inn: "#f472b6", cen: "#be185d", tx: 0.08,  ty: -2.7 },
+      { x: 185,  y: -115, z: 14,   r: 43, p: 10, out: "#ede9fe", inn: "#a78bfa", cen: "#6d28d9", tx: -0.05, ty: 1.4 },
+      { x: -185, y: -115, z: -14,  r: 43, p: 10, out: "#ffedd5", inn: "#fb923c", cen: "#c2410c", tx: -0.05, ty: -1.4 },
 
-      { x: 68,   y: 5,    z: 78,   r: 37, p: 10, out: "#ffffff", inn: "#e2e8f0", cen: "#f59e0b", tx: 0.2,   ty: 0.5 },
-      { x: -68,  y: 5,    z: 78,   r: 37, p: 12, out: "#ddd6fe", inn: "#a78bfa", cen: "#6d28d9", tx: 0.2,   ty: -0.5 },
-      { x: 0,    y: 0,    z: -88,  r: 38, p: 12, out: "#fed7aa", inn: "#fb923c", cen: "#c2410c", tx: 0.2,   ty: 3.14 }
+      { x: 82,   y: 5,    z: 92,   r: 42, p: 10, out: "#ffffff", inn: "#e2e8f0", cen: "#f59e0b", tx: 0.2,   ty: 0.5 },
+      { x: -82,  y: 5,    z: 92,   r: 42, p: 12, out: "#ddd6fe", inn: "#a78bfa", cen: "#6d28d9", tx: 0.2,   ty: -0.5 },
+      { x: 0,    y: 0,    z: -102, r: 44, p: 12, out: "#fed7aa", inn: "#fb923c", cen: "#c2410c", tx: 0.2,   ty: 3.14 }
     ];
 
+    // Espigas verdes y florales más altas
     const spires = [
-      { bx: -55, by: -120, bz: 20,  tx: -88, ty: -215, tz: 30,  col: "#c7d2fe" },
-      { bx: 55,  by: -120, bz: -20, tx: 96,  ty: -210, tz: -35, col: "#fbcfe8" },
-      { bx: 0,   by: -130, bz: -30, tx: 10,  ty: -225, tz: -45, col: "#fef08a" },
-      { bx: -95, by: -80,  bz: -40, tx: -148,ty: -170, tz: -55, col: "#bbf7d0" }
+      { bx: -65, by: -135, bz: 24,  tx: -105, ty: -245, tz: 36,  col: "#86efac" },
+      { bx: 65,  by: -135, bz: -24, tx: 112,  ty: -240, tz: -42, col: "#4ade80" },
+      { bx: 0,   by: -145, bz: -36, tx: 12,   ty: -255, tz: -52, col: "#bbf7d0" },
+      { bx: -115,by: -90,  bz: -48, tx: -175, ty: -195, tz: -65, col: "#4ade80" },
+      { bx: 115, by: -90,  bz: 48,  tx: 175,  ty: -195, tz: 65,  col: "#86efac" }
     ];
 
     for (const sp of spires) {
       addSpireStem(sp.bx, sp.by, sp.bz, sp.tx, sp.ty, sp.tz, sp.col);
     }
 
+    // Tallos verdes abundantes desde cada flor hacia la base del ramo
     for (const f of flowers) {
       addDetailedFlower(f.x, f.y, f.z, f.r, f.p, f.out, f.inn, f.cen, f.tx, f.ty);
-
-      for (let k = 0; k <= 1; k += 0.06) {
-        const sx = f.x * (1 - k);
-        const sy = (f.y + f.r * 0.4) + (155 - (f.y + f.r * 0.4)) * k;
-        const sz = f.z * (1 - k);
-        push3D(sx, sy, sz, k > 0.65 ? "#22c55e" : "#4ade80", 0.85);
-      }
+      addGreenStem(f.x, f.y + f.r * 0.4, f.z, f.x * 0.14, 185, f.z * 0.14, "#22c55e", "#4ade80");
     }
 
-    // Follaje verde luminoso
-    for (let i = 0; i < 20; i++) {
-      const a = (i / 20) * Math.PI * 2;
-      const rx = Math.cos(a) * 120;
-      const rz = Math.sin(a) * 120;
-      const shadeFactor = 0.72 + 0.35 * ((Math.sin(a) + 1) * 0.5);
-      for (let tStep = 0; tStep <= 1; tStep += 0.14) {
-        push3D(
-          rx * (0.35 + 0.65 * tStep),
-          32 - tStep * 28 + Math.cos(i * 1.7) * 9,
-          rz * (0.35 + 0.65 * tStep),
-          tStep > 0.5 ? "#86efac" : "#4ade80",
-          shadeFactor
-        );
-      }
+    // Tallos verdes extra alrededor para dar más verdor
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      const topX = Math.cos(a) * 145;
+      const topZ = Math.sin(a) * 145;
+      addGreenStem(topX, -35 + (i % 3) * 20, topZ, Math.cos(a) * 22, 195, Math.sin(a) * 22, "#16a34a", "#4ade80");
     }
 
-    // Papel envolvente luminoso con pliegues y sombras suaves
-    for (let k = 0; k <= 1; k += 0.05) {
-      const y = 25 + k * 145;
-      const rOuter = 135 * (1 - k * 0.72);
+    // Muchas más hojas verdes grandes alrededor del ramo
+    for (let i = 0; i < 28; i++) {
+      const a = (i / 28) * Math.PI * 2;
+      const rRing = 115 + (i % 3) * 28;
+      const bx = Math.cos(a) * rRing;
+      const bz = Math.sin(a) * rRing;
+      const by = 22 + ((i % 4) - 1.5) * 24;
+      addGreenLeafCluster(
+        bx, by, bz,
+        Math.cos(a) * 1.2, -0.35, Math.sin(a) * 1.2,
+        58 + (i % 3) * 14,
+        22,
+        i % 2 === 0 ? "#22c55e" : "#4ade80",
+        "#bbf7d0"
+      );
+    }
+
+    // Papel envolvente más grande y luminoso con pliegues
+    for (let k = 0; k <= 1; k += 0.045) {
+      const y = 18 + k * 172;
+      const rOuter = 165 * (1 - k * 0.72);
       const foldWave = Math.sin(k * Math.PI * 3);
-      for (let a = 0; a < Math.PI * 2; a += 0.16) {
+      for (let a = 0; a < Math.PI * 2; a += 0.14) {
         const pleat = 1 + 0.09 * Math.sin(a * 6 + k * 4);
         const px = Math.cos(a) * rOuter * pleat;
         const pz = Math.sin(a) * rOuter * pleat;
-        const foldShade = 0.72 + 0.35 * ((Math.cos(a * 6 + k * 4) + 1) * 0.5);
+        const foldShade = 0.76 + 0.34 * ((Math.cos(a * 6 + k * 4) + 1) * 0.5);
         const isCrease = Math.abs(Math.cos(a * 6 + k * 4)) > 0.9;
         const paperHex = isCrease ? "#fae8ff" : (k < 0.5 ? "#f3e8ff" : "#fbcfe8");
         push3D(px, y + foldWave * 2, pz, paperHex, foldShade);
       }
     }
 
-    // Cono inferior iluminado
-    for (let k = 0; k <= 1; k += 0.06) {
-      const y = 170 + k * 95;
-      const rCone = 38 * (1 - k * 0.85);
-      for (let a = 0; a < Math.PI * 2; a += 0.32) {
+    // Cono inferior de tallos verdes y hojas
+    for (let k = 0; k <= 1; k += 0.05) {
+      const y = 190 + k * 115;
+      const rCone = 46 * (1 - k * 0.84);
+      for (let a = 0; a < Math.PI * 2; a += 0.26) {
         push3D(
           Math.cos(a) * rCone,
           y,
           Math.sin(a) * rCone,
-          k > 0.65 ? "#4ade80" : "#86efac",
-          0.78 + 0.25 * Math.cos(a)
+          k > 0.6 ? "#4ade80" : "#86efac",
+          0.85 + 0.25 * Math.cos(a)
         );
       }
     }
 
     // Listón luminoso alrededor del amarre
-    for (let a = 0; a < Math.PI * 2; a += 0.14) {
-      push3D(Math.cos(a) * 38, 170, Math.sin(a) * 38, "#fda4af", 1.05);
+    for (let a = 0; a < Math.PI * 2; a += 0.12) {
+      push3D(Math.cos(a) * 46, 190, Math.sin(a) * 46, "#fda4af", 1.1);
     }
 
     const nameStr = "Nat";
@@ -383,8 +428,8 @@
       if (charIdx <= nameStr.length + subStr.length + 1) setTimeout(typeWriter, 180);
     }
 
-    const gridCols = 122;
-    const gridRows = 62;
+    const gridCols = 136;
+    const gridRows = 68;
     const stepX = 7.2;
     const stepY = 10.2;
 
@@ -451,12 +496,11 @@
 
           const zHere = zBuffer[idx];
           let occ = 0;
-          // Sombra suave entre flores para conservar luminosidad general
           if (gy > 0 && zBuffer[(gy - 1) * gridCols + gx] > zHere + 4) occ += 0.14;
           if (gx > 0 && zBuffer[gy * gridCols + (gx - 1)] > zHere + 8) occ += 0.08;
 
-          const depthNorm = Math.max(0, Math.min(1, (zHere + 145) / 290));
-          const shadeFactor = Math.max(0.55, Math.min(1.25, lightBuffer[idx] * (0.78 + 0.32 * depthNorm) - occ));
+          const depthNorm = Math.max(0, Math.min(1, (zHere + 165) / 330));
+          const shadeFactor = Math.max(0.58, Math.min(1.28, lightBuffer[idx] * (0.8 + 0.32 * depthNorm) - occ));
           const ch = ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(shadeFactor * ramp.length)))];
 
           const finalCol = shadeRgb(baseRgb, shadeFactor);
