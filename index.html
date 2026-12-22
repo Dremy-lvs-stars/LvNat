@@ -7,7 +7,7 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: #050508;
+      background: #050509;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
@@ -21,7 +21,7 @@
     #intro {
       position: fixed;
       inset: 0;
-      background: #050508;
+      background: #050509;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -42,7 +42,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 0 28px rgba(250, 204, 21, 0.35);
+      box-shadow: 0 0 30px rgba(250, 204, 21, 0.35);
     }
 
     #starBtn:active {
@@ -62,30 +62,31 @@
       align-items: center;
       justify-content: center;
       width: 100%;
+      padding-bottom: 54px;
     }
 
     canvas {
       max-width: 100vw;
-      max-height: 76vh;
+      max-height: 74vh;
       display: block;
     }
 
     .msg {
-      margin-top: 4px;
+      margin-top: 2px;
       text-align: center;
       padding: 0 16px;
       letter-spacing: 2px;
-      text-shadow: 0 0 14px rgba(250, 204, 21, 0.5);
+      text-shadow: 0 0 16px rgba(250, 204, 21, 0.45);
     }
-    .msg .name { font-size: clamp(22px, 5vw, 32px); font-weight: bold; color: #fef08a; }
-    .msg .sub { font-size: clamp(14px, 3.2vw, 18px); color: #facc15; margin-top: 4px; }
+    .msg .name { font-size: clamp(22px, 5vw, 32px); font-weight: bold; color: #fef9c3; }
+    .msg .sub { font-size: clamp(14px, 3.2vw, 18px); color: #fde047; margin-top: 3px; }
 
     .mini-player {
       position: fixed;
-      bottom: 16px;
+      bottom: 14px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(18, 18, 22, 0.94);
+      background: rgba(18, 18, 24, 0.94);
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 999px;
       padding: 8px 16px;
@@ -180,238 +181,147 @@
 
     const canvas = document.getElementById("c");
     const ctx = canvas.getContext("2d");
-    const W = 900, H = 700;
+    const W = 900, H = 680;
     canvas.width = W;
     canvas.height = H;
 
-    const stars = Array.from({ length: 105 }, () => ({
+    const bgDots = Array.from({ length: 120 }, () => ({
       x: Math.random() * W,
       y: Math.random() * H,
-      char: Math.random() > 0.45 ? "." : "*",
-      speed: 0.22 + Math.random() * 0.45,
-      alpha: 0.25 + Math.random() * 0.55
+      c: Math.random() > 0.7 ? "+" : (Math.random() > 0.4 ? "*" : "."),
+      speed: 0.18 + Math.random() * 0.35,
+      alpha: 0.2 + Math.random() * 0.45
     }));
 
-    const points = [];
-    const chars = "@#%*+=:-.";
+    const cells = [];
+    const cols = 104;
+    const rows = 60;
+    const cellW = 6.8;
+    const cellH = 9.2;
 
-    function createLocalPusher(cx, cy, cz, scale, tiltX, tiltY, partGroup) {
-      const cosX = Math.cos(tiltX), sinX = Math.sin(tiltX);
-      const cosY = Math.cos(tiltY), sinY = Math.sin(tiltY);
-      return function(lx, ly, lz, color, c) {
-        const y1 = ly * cosX - lz * sinX;
-        const z1 = ly * sinX + lz * cosX;
-        const x2 = lx * cosY + z1 * sinY;
-        const z2 = -lx * sinY + z1 * cosY;
-        points.push({
-          x: cx + x2 * scale,
-          y: cy + y1 * scale,
-          z: cz + z2 * scale,
-          color,
-          c,
-          part: partGroup
-        });
-      };
-    }
+    const flowers = [
+      { kind: "sunflower", x: 0.0,   y: -0.44, r: 0.21, c1: "#fde047", c2: "#78350f" },
+      { kind: "sunflower", x: -0.40, y: -0.24, r: 0.20, c1: "#facc15", c2: "#78350f" },
+      { kind: "sunflower", x: 0.40,  y: -0.24, r: 0.20, c1: "#facc15", c2: "#78350f" },
+      { kind: "sunflower", x: 0.0,   y: 0.10,  r: 0.19, c1: "#fde047", c2: "#92400e" },
 
-    // Girasol prolijo con centro en espiral y pétalos ordenados
-    function addSunflower(cx, cy, cz, scale, tiltX, tiltY) {
-      const push = createLocalPusher(cx, cy, cz, scale, tiltX, tiltY, "flower");
-      for (let i = 0; i < 110; i++) {
-        const r = Math.sqrt(i / 110) * 25;
-        const a = i * 2.39996;
-        push(Math.cos(a) * r, Math.sin(a) * r, (1 - r / 28) * 9, i % 2 === 0 ? "#78350f" : "#a16207", chars[i % 4]);
-      }
-      const petalCount = 14;
-      for (let p = 0; p < petalCount; p++) {
-        const baseAngle = (p / petalCount) * Math.PI * 2;
-        const perp = baseAngle + Math.PI / 2;
-        for (let k = 0; k <= 1; k += 0.14) {
-          const len = 24 + k * 48;
-          const halfW = Math.sin(k * Math.PI) * 8.5;
-          for (let s = -1; s <= 1; s += 0.5) {
-            const px = Math.cos(baseAngle) * len + Math.cos(perp) * s * halfW;
-            const py = Math.sin(baseAngle) * len + Math.sin(perp) * s * halfW;
-            const pz = Math.sin(k * Math.PI) * 7 + (p % 2 === 0 ? 2.5 : -2.5);
-            push(px, py, pz, p % 2 === 0 ? "#fde047" : "#facc15", k > 0.72 ? "*" : (k > 0.35 ? "#" : "+"));
-          }
-        }
-      }
-    }
+      { kind: "rose",      x: -0.21, y: -0.36, r: 0.19, c1: "#fda4af", c2: "#be123c" },
+      { kind: "rose",      x: 0.21,  y: -0.36, r: 0.19, c1: "#fb7185", c2: "#9f1239" },
+      { kind: "rose",      x: -0.54, y: 0.04,  r: 0.18, c1: "#fb7185", c2: "#be123c" },
+      { kind: "rose",      x: 0.54,  y: 0.04,  r: 0.18, c1: "#fda4af", c2: "#be123c" },
+      { kind: "rose",      x: -0.24, y: 0.18,  r: 0.17, c1: "#f9a8d4", c2: "#be185d" },
+      { kind: "rose",      x: 0.24,  y: 0.18,  r: 0.17, c1: "#f472b6", c2: "#9d174d" },
 
-    // Rosa suave y bien formada en capas
-    function addRose(cx, cy, cz, scale, tiltX, tiltY, mainColor, midColor, darkColor) {
-      const push = createLocalPusher(cx, cy, cz, scale, tiltX, tiltY, "flower");
-      for (let i = 0; i < 170; i++) {
-        const k = i / 170;
-        const angle = k * Math.PI * 10;
-        const r = 3 + k * 32;
-        const wave = Math.sin(angle * 3) * (2.5 + k * 4.5);
-        const z = (1 - k) * 20 + Math.cos(angle * 2) * 2.5;
-        const col = k < 0.35 ? darkColor : (k < 0.7 ? midColor : mainColor);
-        const ch = k < 0.32 ? "@" : (k < 0.68 ? "#" : (k < 0.9 ? "%" : "*"));
-        push(Math.cos(angle) * (r + wave), Math.sin(angle) * (r + wave), z, col, ch);
-      }
-    }
-
-    // Tulipán delicado con forma de copa
-    function addTulip(cx, cy, cz, scale, tiltX, tiltY, color1, color2) {
-      const push = createLocalPusher(cx, cy, cz, scale, tiltX, tiltY, "flower");
-      for (let p = 0; p < 5; p++) {
-        const offsetAngle = (p / 5) * Math.PI * 2;
-        for (let h = 0; h <= 1; h += 0.1) {
-          const radius = Math.sin(h * Math.PI * 0.88) * 24;
-          const y = 22 - h * 54;
-          for (let w = -0.55; w <= 0.55; w += 0.28) {
-            const a = offsetAngle + w * 0.85;
-            push(
-              Math.cos(a) * radius,
-              y,
-              Math.sin(a) * radius,
-              p % 2 === 0 ? color1 : color2,
-              h > 0.72 ? "*" : (h > 0.35 ? "#" : "@")
-            );
-          }
-        }
-      }
-    }
-
-    // Tallos que se reúnen limpiamente hacia el centro
-    function addStem(startX, startY, startZ) {
-      const knotX = 0, knotY = 165, knotZ = 0;
-      for (let i = 0; i <= 32; i++) {
-        const k = i / 32;
-        const x = startX + (knotX - startX) * k + Math.sin(k * Math.PI) * (startX * 0.04);
-        const y = startY + (knotY - startY) * k;
-        const z = startZ + (knotZ - startZ) * k;
-        points.push({ x, y, z, color: "#22c55e", c: "|", part: "stem" });
-      }
-    }
-
-    // Hojas estilizadas que acompañan la forma del ramo
-    function addLeaf(ox, oy, oz, side, angle) {
-      const ca = Math.cos(angle), sa = Math.sin(angle);
-      for (let k = 0; k <= 1; k += 0.09) {
-        const len = k * 88;
-        const width = Math.sin(k * Math.PI) * 22;
-        for (let w = -width; w <= width; w += 8) {
-          const lx = side * len, ly = w * 0.5;
-          points.push({
-            x: ox + lx * ca - ly * sa,
-            y: oy + lx * sa + ly * ca,
-            z: oz + Math.sin(k * Math.PI) * 9,
-            color: Math.abs(w) < width * 0.22 ? "#86efac" : (k > 0.5 ? "#22c55e" : "#15803d"),
-            c: Math.abs(w) < width * 0.22 ? "+" : "*",
-            part: "leaf"
-          });
-        }
-      }
-    }
-
-    // Envoltura elegante y lazo prolijo
-    function addBouquetWrap() {
-      const topY = 92;
-      const knotY = 172;
-      const bottomY = 278;
-
-      // Borde suave trasero/lateral del papel del ramo
-      for (let k = 0; k <= 1; k += 0.07) {
-        const y = topY + (knotY - topY) * k;
-        const halfSpan = 195 - k * 155;
-        for (let x = -halfSpan; x <= halfSpan; x += 10) {
-          const isEdge = Math.abs(Math.abs(x) - halfSpan) < 12;
-          const curveZ = -20 - Math.cos((x / Math.max(1, halfSpan)) * Math.PI * 0.5) * 28;
-          if (isEdge || k > 0.85) {
-            points.push({
-              x,
-              y,
-              z: curveZ,
-              color: isEdge ? "#cbd5e1" : "#475569",
-              c: isEdge ? (x < 0 ? "/" : "\\") : ".",
-              part: "wrap"
-            });
-          }
-        }
-      }
-
-      // Cono inferior limpio debajo del lazo
-      for (let k = 0; k <= 1; k += 0.07) {
-        const y = knotY + (bottomY - knotY) * k;
-        const halfSpan = 38 * (1 - k * 0.82);
-        for (let x = -halfSpan; x <= halfSpan; x += 6) {
-          const border = Math.abs(Math.abs(x) - halfSpan) < 6.5 || k > 0.93;
-          points.push({
-            x,
-            y,
-            z: 14,
-            color: border ? "#f1f5f9" : "#334155",
-            c: border ? (x < 0 ? "\\" : "/") : ":",
-            part: "wrap"
-          });
-        }
-      }
-
-      // Lazo bonito con centro y orejitas simétricas
-      for (let x = -10; x <= 10; x += 5) {
-        for (let y = -7; y <= 7; y += 5) {
-          points.push({ x, y: knotY + y, z: 26, color: "#fb7185", c: "#", part: "ribbon" });
-        }
-      }
-      for (let a = 0; a < Math.PI * 2; a += 0.3) {
-        const lx = Math.cos(a) * 22;
-        const ly = Math.sin(a) * 12;
-        points.push({ x: -28 + lx, y: knotY + ly, z: 28, color: "#fda4af", c: "*", part: "ribbon" });
-        points.push({ x:  28 + lx, y: knotY + ly, z: 28, color: "#fda4af", c: "*", part: "ribbon" });
-      }
-      for (let k = 0; k <= 1; k += 0.12) {
-        points.push({ x: -12 - k * 20, y: knotY + 8 + k * 52, z: 28, color: "#f43f5e", c: "/", part: "ribbon" });
-        points.push({ x:  12 + k * 20, y: knotY + 8 + k * 52, z: 28, color: "#f43f5e", c: "\\", part: "ribbon" });
-      }
-    }
-
-    // Composición balanceada en cúpula
-    const bouquet = [
-      // Capa superior (cúpula)
-      { type: "tulip",     x: -155, y: -120, z: -12, s: 0.9,  tx: 0.06, ty: -0.3,  c1: "#c4b5fd", c2: "#a78bfa" },
-      { type: "sunflower", x: -78,  y: -155, z: -4,  s: 0.88, tx: -0.08,ty: -0.15 },
-      { type: "sunflower", x: 0,    y: -172, z: 6,   s: 0.96, tx: -0.12,ty: 0 },
-      { type: "sunflower", x: 78,   y: -155, z: -4,  s: 0.88, tx: -0.08,ty: 0.15 },
-      { type: "tulip",     x: 155,  y: -120, z: -12, s: 0.9,  tx: 0.06, ty: 0.3,   c1: "#f9a8d4", c2: "#f472b6" },
-
-      // Capa media
-      { type: "rose",      x: -122, y: -72,  z: 18,  s: 0.9,  tx: 0.08, ty: -0.25, c1: "#fda4af", c2: "#fb7185", c3: "#be123c" },
-      { type: "sunflower", x: -45,  y: -98,  z: 22,  s: 0.85, tx: -0.04,ty: -0.08 },
-      { type: "rose",      x: 45,   y: -98,  z: 22,  s: 0.85, tx: -0.04,ty: 0.08,  c1: "#fda4af", c2: "#fb7185", c3: "#be123c" },
-      { type: "rose",      x: 122,  y: -72,  z: 18,  s: 0.9,  tx: 0.08, ty: 0.25,  c1: "#fda4af", c2: "#fb7185", c3: "#be123c" },
-
-      // Capa frontal y costados
-      { type: "tulip",     x: -175, y: -32,  z: 10,  s: 0.86, tx: 0.1,  ty: -0.38, c1: "#fdba74", c2: "#fb923c" },
-      { type: "rose",      x: -92,  y: -18,  z: 42,  s: 0.88, tx: 0.14, ty: -0.16, c1: "#fb7185", c2: "#f43f5e", c3: "#9f1239" },
-      { type: "sunflower", x: 0,    y: -38,  z: 54,  s: 0.9,  tx: 0.1,  ty: 0 },
-      { type: "rose",      x: 92,   y: -18,  z: 42,  s: 0.88, tx: 0.14, ty: 0.16,  c1: "#fb7185", c2: "#f43f5e", c3: "#9f1239" },
-      { type: "tulip",     x: 175,  y: -32,  z: 10,  s: 0.86, tx: 0.1,  ty: 0.38,  c1: "#c4b5fd", c2: "#a78bfa" },
-
-      // Detalle frontal inferior
-      { type: "rose",      x: -52,  y: 34,   z: 48,  s: 0.8,  tx: 0.18, ty: -0.12, c1: "#f9a8d4", c2: "#f472b6", c3: "#be185d" },
-      { type: "tulip",     x: 0,    y: 30,   z: 58,  s: 0.82, tx: 0.16, ty: 0,     c1: "#fdba74", c2: "#fb923c" },
-      { type: "rose",      x: 52,   y: 34,   z: 48,  s: 0.8,  tx: 0.18, ty: 0.12,  c1: "#f9a8d4", c2: "#f472b6", c3: "#be185d" }
+      { kind: "tulip",     x: -0.66, y: -0.38, r: 0.18, c1: "#ddd6fe", c2: "#8b5cf6" },
+      { kind: "tulip",     x: 0.66,  y: -0.38, r: 0.18, c1: "#fed7aa", c2: "#f97316" },
+      { kind: "tulip",     x: 0.0,   y: -0.15, r: 0.17, c1: "#fbcfe8", c2: "#db2777" },
+      { kind: "tulip",     x: -0.75, y: -0.06, r: 0.17, c1: "#fed7aa", c2: "#ea580c" },
+      { kind: "tulip",     x: 0.75,  y: -0.06, r: 0.17, c1: "#ddd6fe", c2: "#7c3aed" }
     ];
 
-    for (const f of bouquet) {
-      addStem(f.x, f.y + 15, f.z);
-    }
+    for (let r = 0; r < rows; r++) {
+      const v = r / (rows - 1);
+      let halfWidth;
+      if (v < 0.62) {
+        const cupT = v / 0.62;
+        halfWidth = 0.22 + Math.sin(cupT * Math.PI * 0.78) * 0.78;
+      } else {
+        const coneT = (v - 0.62) / 0.38;
+        halfWidth = Math.max(0.05, 0.66 * (1 - coneT * 0.88));
+      }
 
-    addLeaf(-82,  58, 22, -1, 0.32);
-    addLeaf(82,   58, 22, 1, -0.32);
-    addLeaf(-125, 22, 12, -1, 0.14);
-    addLeaf(125,  22, 12, 1, -0.14);
+      for (let c = 0; c < cols; c++) {
+        const u = ((c / (cols - 1)) * 2 - 1) / Math.max(0.08, halfWidth);
+        if (Math.abs(u) > 1) continue;
 
-    addBouquetWrap();
+        const x = (c - (cols - 1) / 2) * cellW;
+        const y = (r - (rows - 1) / 2) * cellH - 12;
+        const distFromCenter = Math.hypot(x, y);
 
-    for (const f of bouquet) {
-      if (f.type === "sunflower") addSunflower(f.x, f.y, f.z, f.s, f.tx, f.ty);
-      else if (f.type === "rose") addRose(f.x, f.y, f.z, f.s, f.tx, f.ty, f.c1, f.c2, f.c3);
-      else if (f.type === "tulip") addTulip(f.x, f.y, f.z, f.s, f.tx, f.ty, f.c1, f.c2);
+        if (v >= 0.62) {
+          const coneT = (v - 0.62) / 0.38;
+          const isRibbon = Math.abs(coneT - 0.12) < 0.08 && Math.abs(u) < 0.76;
+          const isStem = Math.abs(u) < 0.72 && ((c + r) % 2 === 0);
+
+          if (isRibbon) {
+            cells.push({
+              x, y, distFromCenter,
+              color: Math.abs(u) < 0.22 ? "#fecdd3" : "#fb7185",
+              c: Math.abs(u) < 0.22 ? "@" : "#"
+            });
+          } else if (isStem) {
+            cells.push({
+              x, y, distFromCenter,
+              color: (c % 4 === 0) ? "#86efac" : "#22c55e",
+              c: coneT > 0.5 ? "/" : "|"
+            });
+          } else {
+            cells.push({
+              x, y, distFromCenter,
+              color: Math.abs(u) > 0.86 ? "#e2e8f0" : "#15803d",
+              c: Math.abs(u) > 0.86 ? (u < 0 ? "\\" : "/") : "*"
+            });
+          }
+          continue;
+        }
+
+        const ny = (v - 0.31) * 2.1;
+        const nx = (c - (cols - 1) / 2) / ((cols - 1) * 0.42);
+
+        let chosenColor = "#16a34a";
+        let chosenChar = "*";
+
+        for (let i = 0; i < flowers.length; i++) {
+          const f = flowers[i];
+          const dx = nx - f.x;
+          const dy = ny - f.y;
+          const d = Math.hypot(dx, dy);
+
+          if (d <= f.r) {
+            const angle = Math.atan2(dy, dx);
+            if (f.kind === "sunflower") {
+              if (d < f.r * 0.35) {
+                chosenColor = f.c2;
+                chosenChar = (r + c) % 2 === 0 ? "@" : "#";
+              } else {
+                const petalWave = Math.cos(angle * 14);
+                chosenColor = petalWave > -0.15 ? f.c1 : "#eab308";
+                chosenChar = petalWave > 0.25 ? "#" : (petalWave > -0.35 ? "*" : ":");
+              }
+            } else if (f.kind === "rose") {
+              const swirl = Math.sin(d * 52 - angle * 3);
+              chosenColor = swirl > -0.15 ? f.c1 : f.c2;
+              chosenChar = swirl > 0.35 ? "@" : (swirl > -0.25 ? "#" : "%");
+            } else if (f.kind === "tulip") {
+              // Copa de tulipán más natural: base redondeada y borde superior en V/onda suave
+              const cupShape = Math.cos(angle * 3) * 0.25 - dy * 1.4;
+              chosenColor = cupShape > -0.05 ? f.c1 : f.c2;
+              chosenChar = cupShape > 0.35 ? "#" : (cupShape > -0.25 ? "*" : "+");
+            }
+            break;
+          }
+        }
+
+        if (chosenColor === "#16a34a" && chosenChar === "*") {
+          const leafPattern = (r * 3 + c * 5) % 7;
+          if (leafPattern === 0) {
+            chosenColor = "#86efac";
+            chosenChar = "+";
+          } else if (leafPattern < 4) {
+            chosenColor = "#22c55e";
+            chosenChar = "*";
+          } else {
+            chosenColor = "#15803d";
+            chosenChar = ":";
+          }
+        }
+
+        cells.push({
+          x, y, distFromCenter,
+          color: chosenColor,
+          c: chosenChar
+        });
+      }
     }
 
     const nameStr = "Nat";
@@ -428,47 +338,32 @@
     }
 
     function render() {
-      ctx.fillStyle = "#050508";
+      ctx.fillStyle = "#050509";
       ctx.fillRect(0, 0, W, H);
+
       ctx.font = "bold 10px 'Courier New', monospace";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
-      for (const s of stars) {
-        s.y -= s.speed;
-        if (s.y < 0) s.y = H;
-        ctx.fillStyle = `rgba(255,255,255,${s.alpha})`;
-        ctx.fillText(s.char, s.x, s.y);
+      for (const d of bgDots) {
+        d.y -= d.speed;
+        if (d.y < 0) d.y = H;
+        ctx.fillStyle = `rgba(255,255,255,${d.alpha})`;
+        ctx.fillText(d.c, d.x, d.y);
       }
 
-      const rotY = Math.sin(t * 0.011) * 0.32;
-      const open = Math.min(1, t / 80);
-      const cosY = Math.cos(rotY);
-      const sinY = Math.sin(rotY);
+      const revealRadius = Math.min(720, t * 12);
+      const swayX = Math.sin(t * 0.022) * 5;
+      const scaleX = 0.95 + Math.cos(t * 0.016) * 0.05;
 
-      const projected = points.map(p => {
-        const expand = p.part === "flower" || p.part === "leaf" ? open : (0.4 + 0.6 * open);
-        const px = p.x * expand;
-        const py = p.y * (p.part === "flower" ? expand : 1);
-        const pz = p.z * expand;
+      for (let i = 0; i < cells.length; i++) {
+        const cell = cells[i];
+        if (cell.distFromCenter > revealRadius) continue;
 
-        const rx = px * cosY + pz * sinY;
-        const rz = -px * sinY + pz * cosY;
-        const scale = 590 / (590 + rz);
-
-        return {
-          sx: W / 2 + rx * scale,
-          sy: H / 2 + (py + 18) * scale,
-          z: rz,
-          color: p.color,
-          c: p.c
-        };
-      });
-
-      projected.sort((a, b) => a.z - b.z);
-      for (const p of projected) {
-        ctx.fillStyle = p.color;
-        ctx.fillText(p.c, p.sx, p.sy);
+        const sx = W / 2 + cell.x * scaleX + swayX;
+        const sy = H / 2 + cell.y;
+        ctx.fillStyle = cell.color;
+        ctx.fillText(cell.c, sx, sy);
       }
 
       t++;
