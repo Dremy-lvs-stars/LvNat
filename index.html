@@ -190,7 +190,7 @@
       y: Math.random() * H,
       c: Math.random() > 0.8 ? "+" : (Math.random() > 0.45 ? "*" : "."),
       speed: 0.18 + Math.random() * 0.35,
-      alpha: 0.2 + Math.random() * 0.48
+      alpha: 0.25 + Math.random() * 0.5
     }));
 
     const points3D = [];
@@ -202,9 +202,9 @@
     }
 
     function shadeRgb(rgb, factor) {
-      const r = Math.max(10, Math.min(255, Math.round(rgb[0] * factor)));
-      const g = Math.max(10, Math.min(255, Math.round(rgb[1] * factor)));
-      const b = Math.max(10, Math.min(255, Math.round(rgb[2] * factor)));
+      const r = Math.max(35, Math.min(255, Math.round(rgb[0] * factor)));
+      const g = Math.max(35, Math.min(255, Math.round(rgb[1] * factor)));
+      const b = Math.max(35, Math.min(255, Math.round(rgb[2] * factor)));
       return `rgb(${r},${g},${b})`;
     }
 
@@ -212,11 +212,11 @@
       points3D.push({
         x, y, z,
         rgb: hexToRgb(hexColor),
-        light: Math.max(0.18, Math.min(1.0, light))
+        light: Math.max(0.45, Math.min(1.2, light))
       });
     }
 
-    function addOrganicFlower(cx, cy, cz, radius, petals, hexOuter, hexInner, hexCenter, tiltX, tiltY) {
+    function addDetailedFlower(cx, cy, cz, radius, petals, hexOuter, hexInner, hexCenter, tiltX, tiltY) {
       const cxRot = Math.cos(tiltX), sxRot = Math.sin(tiltX);
       const cyRot = Math.cos(tiltY), syRot = Math.sin(tiltY);
 
@@ -228,77 +228,78 @@
         push3D(cx + x2, cy + y1, cz + z2, col, w);
       }
 
-      const coreR = radius * 0.34;
-      for (let i = 0; i < 65; i++) {
-        const r = Math.sqrt(i / 65) * coreR;
+      // Centro luminoso y definido
+      const coreR = radius * 0.32;
+      for (let i = 0; i < 80; i++) {
+        const r = Math.sqrt(i / 80) * coreR;
         const a = i * 2.39996;
         const zDome = Math.sqrt(Math.max(0, 1 - (r * r) / (coreR * coreR + 0.1))) * (radius * 0.25);
-        putLocal(Math.cos(a) * r, Math.sin(a) * r, zDome, hexCenter, 0.65);
+        putLocal(Math.cos(a) * r, Math.sin(a) * r, zDome, hexCenter, i % 2 === 0 ? 1.05 : 0.85);
       }
 
+      // Pétalos definidos con borde claro y sombra suave entre capas
       for (let p = 0; p < petals; p++) {
-        const baseAng = (p / petals) * Math.PI * 2 + Math.sin(p * 2.1) * 0.08;
-        const lenMod = 0.86 + 0.24 * Math.sin(p * 3.7);
+        const baseAng = (p / petals) * Math.PI * 2 + Math.sin(p * 2.1) * 0.06;
+        const lenMod = 0.9 + 0.18 * Math.sin(p * 3.7);
         const perp = baseAng + Math.PI / 2;
-        const depthBias = p % 2 === 0 ? 0.16 : -0.22;
+        const layerLight = p % 2 === 0 ? 1.12 : 0.86;
 
-        for (let k = 0.15; k <= 1; k += 0.14) {
-          const rad = (coreR * 0.85 + k * (radius - coreR * 0.85)) * lenMod;
-          const halfW = Math.sin(k * Math.PI) * (radius * 0.22);
-          const zLift = Math.sin(k * Math.PI) * (radius * 0.34) + (p % 2 === 0 ? 4 : -4);
+        for (let k = 0.12; k <= 1; k += 0.11) {
+          const rad = (coreR * 0.8 + k * (radius - coreR * 0.8)) * lenMod;
+          const halfW = Math.sin(k * Math.PI) * (radius * 0.24);
+          const zLift = Math.sin(k * Math.PI) * (radius * 0.34) + (p % 2 === 0 ? 4 : -3);
 
-          for (let s = -1; s <= 1; s += 0.5) {
+          for (let s = -1; s <= 1; s += 0.4) {
             const lx = Math.cos(baseAng) * rad + Math.cos(perp) * s * halfW;
             const ly = Math.sin(baseAng) * rad + Math.sin(perp) * s * halfW;
-            const edgeShade = (1 - Math.abs(s) * 0.28) * (0.64 + 0.36 * k) + depthBias;
-            putLocal(lx, ly, zLift, k > 0.55 ? hexOuter : hexInner, edgeShade);
+            const centerCrease = 1 - Math.abs(s) * 0.22;
+            const lightVal = (0.85 + 0.25 * k) * centerCrease * layerLight;
+            putLocal(lx, ly, zLift, k > 0.5 ? hexOuter : hexInner, lightVal);
           }
         }
       }
     }
 
     function addSpireStem(bx, by, bz, topX, topY, topZ, hexCol) {
-      for (let k = 0; k <= 1; k += 0.08) {
+      for (let k = 0; k <= 1; k += 0.07) {
         const x = bx + (topX - bx) * k + Math.sin(k * Math.PI * 2) * 3;
         const y = by + (topY - by) * k;
         const z = bz + (topZ - bz) * k;
-        push3D(x, y, z, hexCol, 0.45 + 0.35 * k);
-        if (k > 0.35 && k < 0.92) {
-          push3D(x + 4, y + 2, z, hexCol, 0.42);
-          push3D(x - 4, y + 2, z, hexCol, 0.42);
+        push3D(x, y, z, hexCol, 0.9 + 0.2 * k);
+        if (k > 0.3 && k < 0.92) {
+          push3D(x + 4, y + 2, z, hexCol, 0.85);
+          push3D(x - 4, y + 2, z, hexCol, 0.85);
         }
       }
     }
 
-    // Más flores repartidas en 360° con colores variados
     const flowers = [
-      { x: 0,    y: -155, z: 12,   r: 44, p: 14, out: "#fde047", inn: "#facc15", cen: "#78350f", tx: -0.2,  ty: 0.0 },
-      { x: 96,   y: -120, z: 80,   r: 41, p: 10, out: "#fda4af", inn: "#fb7185", cen: "#881337", tx: -0.1,  ty: 0.6 },
-      { x: -96,  y: -120, z: -80,  r: 41, p: 10, out: "#c4b5fd", inn: "#8b5cf6", cen: "#4c1d95", tx: -0.1,  ty: -0.6 },
-      { x: 0,    y: -115, z: 102,  r: 40, p: 9,  out: "#f8fafc", inn: "#e2e8f0", cen: "#eab308", tx: 0.05,  ty: 0.0 },
-      { x: 0,    y: -115, z: -102, r: 40, p: 11, out: "#fed7aa", inn: "#fb923c", cen: "#7c2d12", tx: 0.05,  ty: 3.14 },
+      { x: 0,    y: -155, z: 12,   r: 45, p: 16, out: "#fef08a", inn: "#facc15", cen: "#b45309", tx: -0.2,  ty: 0.0 },
+      { x: 96,   y: -120, z: 80,   r: 42, p: 12, out: "#fecdd3", inn: "#fb7185", cen: "#be123c", tx: -0.1,  ty: 0.6 },
+      { x: -96,  y: -120, z: -80,  r: 42, p: 12, out: "#ddd6fe", inn: "#a78bfa", cen: "#6d28d9", tx: -0.1,  ty: -0.6 },
+      { x: 0,    y: -115, z: 102,  r: 41, p: 10, out: "#ffffff", inn: "#f1f5f9", cen: "#f59e0b", tx: 0.05,  ty: 0.0 },
+      { x: 0,    y: -115, z: -102, r: 41, p: 12, out: "#fed7aa", inn: "#fb923c", cen: "#c2410c", tx: 0.05,  ty: 3.14 },
 
-      { x: 138,  y: -58,  z: 52,   r: 39, p: 10, out: "#fbcfe8", inn: "#f472b6", cen: "#831843", tx: 0.12,  ty: 0.8 },
-      { x: -138, y: -58,  z: 52,   r: 39, p: 12, out: "#fde047", inn: "#eab308", cen: "#713f12", tx: 0.12,  ty: -0.8 },
-      { x: 138,  y: -58,  z: -52,  r: 39, p: 8,  out: "#bae6fd", inn: "#38bdf8", cen: "#0c4a6e", tx: 0.12,  ty: 2.3 },
-      { x: -138, y: -58,  z: -52,  r: 39, p: 10, out: "#fda4af", inn: "#f43f5e", cen: "#881337", tx: 0.12,  ty: -2.3 },
+      { x: 138,  y: -58,  z: 52,   r: 40, p: 12, out: "#fbcfe8", inn: "#f472b6", cen: "#be185d", tx: 0.12,  ty: 0.8 },
+      { x: -138, y: -58,  z: 52,   r: 40, p: 14, out: "#fef08a", inn: "#eab308", cen: "#a16207", tx: 0.12,  ty: -0.8 },
+      { x: 138,  y: -58,  z: -52,  r: 40, p: 10, out: "#bae6fd", inn: "#38bdf8", cen: "#0369a1", tx: 0.12,  ty: 2.3 },
+      { x: -138, y: -58,  z: -52,  r: 40, p: 12, out: "#fecdd3", inn: "#f43f5e", cen: "#be123c", tx: 0.12,  ty: -2.3 },
 
-      // Flores extra para mayor densidad
-      { x: 58,   y: -85,  z: 88,   r: 35, p: 9,  out: "#fde047", inn: "#facc15", cen: "#78350f", tx: 0.08,  ty: 0.4 },
-      { x: -58,  y: -85,  z: -88,  r: 35, p: 9,  out: "#fbcfe8", inn: "#f472b6", cen: "#831843", tx: 0.08,  ty: -2.7 },
-      { x: 158,  y: -102, z: 12,   r: 36, p: 8,  out: "#ddd6fe", inn: "#a78bfa", cen: "#4c1d95", tx: -0.05, ty: 1.4 },
-      { x: -158, y: -102, z: -12,  r: 36, p: 8,  out: "#fed7aa", inn: "#fb923c", cen: "#7c2d12", tx: -0.05, ty: -1.4 },
+      { x: 58,   y: -85,  z: 88,   r: 36, p: 10, out: "#fef08a", inn: "#facc15", cen: "#b45309", tx: 0.08,  ty: 0.4 },
+      { x: -58,  y: -85,  z: -88,  r: 36, p: 10, out: "#fbcfe8", inn: "#f472b6", cen: "#be185d", tx: 0.08,  ty: -2.7 },
+      { x: 158,  y: -102, z: 12,   r: 37, p: 10, out: "#ede9fe", inn: "#a78bfa", cen: "#6d28d9", tx: -0.05, ty: 1.4 },
+      { x: -158, y: -102, z: -12,  r: 37, p: 10, out: "#ffedd5", inn: "#fb923c", cen: "#c2410c", tx: -0.05, ty: -1.4 },
 
-      { x: 68,   y: 5,    z: 78,   r: 36, p: 9,  out: "#f8fafc", inn: "#cbd5e1", cen: "#d97706", tx: 0.2,   ty: 0.5 },
-      { x: -68,  y: 5,    z: 78,   r: 36, p: 10, out: "#ddd6fe", inn: "#8b5cf6", cen: "#4c1d95", tx: 0.2,   ty: -0.5 },
-      { x: 0,    y: 0,    z: -88,  r: 37, p: 11, out: "#fed7aa", inn: "#f97316", cen: "#7c2d12", tx: 0.2,   ty: 3.14 }
+      { x: 68,   y: 5,    z: 78,   r: 37, p: 10, out: "#ffffff", inn: "#e2e8f0", cen: "#f59e0b", tx: 0.2,   ty: 0.5 },
+      { x: -68,  y: 5,    z: 78,   r: 37, p: 12, out: "#ddd6fe", inn: "#a78bfa", cen: "#6d28d9", tx: 0.2,   ty: -0.5 },
+      { x: 0,    y: 0,    z: -88,  r: 38, p: 12, out: "#fed7aa", inn: "#fb923c", cen: "#c2410c", tx: 0.2,   ty: 3.14 }
     ];
 
     const spires = [
-      { bx: -55, by: -120, bz: 20,  tx: -88, ty: -215, tz: 30,  col: "#a5b4fc" },
-      { bx: 55,  by: -120, bz: -20, tx: 96,  ty: -210, tz: -35, col: "#f9a8d4" },
-      { bx: 0,   by: -130, bz: -30, tx: 10,  ty: -225, tz: -45, col: "#fde047" },
-      { bx: -95, by: -80,  bz: -40, tx: -148,ty: -170, tz: -55, col: "#86efac" }
+      { bx: -55, by: -120, bz: 20,  tx: -88, ty: -215, tz: 30,  col: "#c7d2fe" },
+      { bx: 55,  by: -120, bz: -20, tx: 96,  ty: -210, tz: -35, col: "#fbcfe8" },
+      { bx: 0,   by: -130, bz: -30, tx: 10,  ty: -225, tz: -45, col: "#fef08a" },
+      { bx: -95, by: -80,  bz: -40, tx: -148,ty: -170, tz: -55, col: "#bbf7d0" }
     ];
 
     for (const sp of spires) {
@@ -306,34 +307,34 @@
     }
 
     for (const f of flowers) {
-      addOrganicFlower(f.x, f.y, f.z, f.r, f.p, f.out, f.inn, f.cen, f.tx, f.ty);
+      addDetailedFlower(f.x, f.y, f.z, f.r, f.p, f.out, f.inn, f.cen, f.tx, f.ty);
 
       for (let k = 0; k <= 1; k += 0.06) {
         const sx = f.x * (1 - k);
         const sy = (f.y + f.r * 0.4) + (155 - (f.y + f.r * 0.4)) * k;
         const sz = f.z * (1 - k);
-        push3D(sx, sy, sz, k > 0.65 ? "#15803d" : "#22c55e", 0.42 + 0.25 * (1 - k));
+        push3D(sx, sy, sz, k > 0.65 ? "#22c55e" : "#4ade80", 0.85);
       }
     }
 
-    // Follaje verde más abundante
+    // Follaje verde luminoso
     for (let i = 0; i < 20; i++) {
       const a = (i / 20) * Math.PI * 2;
       const rx = Math.cos(a) * 120;
       const rz = Math.sin(a) * 120;
-      const shadeFactor = 0.36 + 0.42 * ((Math.sin(a) + 1) * 0.5);
+      const shadeFactor = 0.72 + 0.35 * ((Math.sin(a) + 1) * 0.5);
       for (let tStep = 0; tStep <= 1; tStep += 0.14) {
         push3D(
           rx * (0.35 + 0.65 * tStep),
           32 - tStep * 28 + Math.cos(i * 1.7) * 9,
           rz * (0.35 + 0.65 * tStep),
-          tStep > 0.55 ? "#4ade80" : "#16a34a",
+          tStep > 0.5 ? "#86efac" : "#4ade80",
           shadeFactor
         );
       }
     }
 
-    // Papel envolvente más grande (cono ancho arriba con pliegues y punta abajo)
+    // Papel envolvente luminoso con pliegues y sombras suaves
     for (let k = 0; k <= 1; k += 0.05) {
       const y = 25 + k * 145;
       const rOuter = 135 * (1 - k * 0.72);
@@ -342,14 +343,14 @@
         const pleat = 1 + 0.09 * Math.sin(a * 6 + k * 4);
         const px = Math.cos(a) * rOuter * pleat;
         const pz = Math.sin(a) * rOuter * pleat;
-        const foldShade = 0.35 + 0.45 * ((Math.cos(a * 6 + k * 4) + 1) * 0.5) * (0.55 + 0.45 * k);
-        const isCrease = Math.abs(Math.cos(a * 6 + k * 4)) > 0.92;
-        const paperHex = isCrease ? "#f5d0fe" : (k < 0.5 ? "#e9d5ff" : "#f9a8d4");
+        const foldShade = 0.72 + 0.35 * ((Math.cos(a * 6 + k * 4) + 1) * 0.5);
+        const isCrease = Math.abs(Math.cos(a * 6 + k * 4)) > 0.9;
+        const paperHex = isCrease ? "#fae8ff" : (k < 0.5 ? "#f3e8ff" : "#fbcfe8");
         push3D(px, y + foldWave * 2, pz, paperHex, foldShade);
       }
     }
 
-    // Cono inferior de tallos y papel cerrándose en la base
+    // Cono inferior iluminado
     for (let k = 0; k <= 1; k += 0.06) {
       const y = 170 + k * 95;
       const rCone = 38 * (1 - k * 0.85);
@@ -358,15 +359,15 @@
           Math.cos(a) * rCone,
           y,
           Math.sin(a) * rCone,
-          k > 0.65 ? "#15803d" : "#22c55e",
-          0.38 + 0.35 * Math.cos(a)
+          k > 0.65 ? "#4ade80" : "#86efac",
+          0.78 + 0.25 * Math.cos(a)
         );
       }
     }
 
-    // Listón alrededor del amarre
+    // Listón luminoso alrededor del amarre
     for (let a = 0; a < Math.PI * 2; a += 0.14) {
-      push3D(Math.cos(a) * 38, 170, Math.sin(a) * 38, "#fb7185", 0.75 + 0.25 * Math.cos(a));
+      push3D(Math.cos(a) * 38, 170, Math.sin(a) * 38, "#fda4af", 1.05);
     }
 
     const nameStr = "Nat";
@@ -440,6 +441,8 @@
       const startX = (W - gridCols * stepX) / 2;
       const startY = (H - gridRows * stepY) / 2;
 
+      ctx.shadowBlur = 5;
+
       for (let gy = 0; gy < gridRows; gy++) {
         for (let gx = 0; gx < gridCols; gx++) {
           const idx = gy * gridCols + gx;
@@ -448,21 +451,22 @@
 
           const zHere = zBuffer[idx];
           let occ = 0;
-          // Sombras más marcadas entre flores y pliegues
-          if (gy > 0 && zBuffer[(gy - 1) * gridCols + gx] > zHere + 2) occ += 0.30;
-          if (gy > 1 && zBuffer[(gy - 2) * gridCols + gx] > zHere + 5) occ += 0.16;
-          if (gx > 0 && zBuffer[gy * gridCols + (gx - 1)] > zHere + 5) occ += 0.18;
-          if (gx < gridCols - 1 && zBuffer[gy * gridCols + (gx + 1)] > zHere + 5) occ += 0.14;
+          // Sombra suave entre flores para conservar luminosidad general
+          if (gy > 0 && zBuffer[(gy - 1) * gridCols + gx] > zHere + 4) occ += 0.14;
+          if (gx > 0 && zBuffer[gy * gridCols + (gx - 1)] > zHere + 8) occ += 0.08;
 
           const depthNorm = Math.max(0, Math.min(1, (zHere + 145) / 290));
-          const shadeFactor = Math.max(0.22, Math.min(1.08, lightBuffer[idx] * (0.48 + 0.52 * depthNorm) - occ));
+          const shadeFactor = Math.max(0.55, Math.min(1.25, lightBuffer[idx] * (0.78 + 0.32 * depthNorm) - occ));
           const ch = ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(shadeFactor * ramp.length)))];
 
-          ctx.fillStyle = shadeRgb(baseRgb, shadeFactor);
+          const finalCol = shadeRgb(baseRgb, shadeFactor);
+          ctx.shadowColor = finalCol;
+          ctx.fillStyle = finalCol;
           ctx.fillText(ch, startX + gx * stepX, startY + gy * stepY);
         }
       }
 
+      ctx.shadowBlur = 0;
       t++;
       requestAnimationFrame(render);
     }
