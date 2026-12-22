@@ -27,48 +27,61 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      z-index: 20;
-      transition: opacity 0.8s ease, visibility 0.8s ease;
+      z-index: 50;
+      pointer-events: auto;
+      transition: opacity 0.5s ease;
     }
-    #intro.hidden {
+    #intro.fade-out {
       opacity: 0;
-      visibility: hidden;
       pointer-events: none;
     }
     #starBtn {
-      background: transparent;
+      background: rgba(250, 204, 21, 0.06);
       border: 2px solid #fde047;
       color: #fde047;
-      width: 96px;
-      height: 96px;
+      width: 104px;
+      height: 104px;
       border-radius: 50%;
-      font-size: 46px;
+      font-size: 48px;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 0 25px rgba(250, 204, 21, 0.35);
-      transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+      box-shadow: 0 0 28px rgba(250, 204, 21, 0.4);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
       animation: pulseStar 2s infinite ease-in-out;
+      position: relative;
+      z-index: 60;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
     #starBtn:hover {
       transform: scale(1.1);
-      background: rgba(250, 204, 21, 0.12);
-      box-shadow: 0 0 38px rgba(250, 204, 21, 0.65);
+      background: rgba(250, 204, 21, 0.16);
+      box-shadow: 0 0 42px rgba(250, 204, 21, 0.7);
+    }
+    #starBtn:active {
+      transform: scale(0.96);
     }
     @keyframes pulseStar {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.06); }
+      0%, 100% { box-shadow: 0 0 24px rgba(250, 204, 21, 0.35); }
+      50% { box-shadow: 0 0 38px rgba(250, 204, 21, 0.65); }
     }
 
     /* Escena principal (oculta al inicio) */
     #mainScene {
-      display: flex;
+      display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      width: 100%;
       opacity: 0;
-      transition: opacity 1s ease;
+      transition: opacity 0.8s ease;
+      position: relative;
+      z-index: 1;
+    }
+    #mainScene.active {
+      display: flex;
     }
     #mainScene.visible {
       opacity: 1;
@@ -102,7 +115,7 @@
       bottom: 16px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(18, 18, 22, 0.88);
+      background: rgba(18, 18, 22, 0.9);
       border: 1px solid rgba(255, 255, 255, 0.12);
       backdrop-filter: blur(8px);
       border-radius: 999px;
@@ -113,7 +126,7 @@
       font-family: system-ui, -apple-system, sans-serif;
       color: #f8fafc;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
-      z-index: 10;
+      z-index: 25;
       max-width: 95vw;
     }
     .song-dot {
@@ -206,7 +219,7 @@
 
   <!-- Botón de estrella al inicio -->
   <div id="intro">
-    <button id="starBtn" aria-label="Abrir">★</button>
+    <button id="starBtn" type="button" aria-label="Abrir">★</button>
   </div>
 
   <!-- Escena del ramo -->
@@ -222,11 +235,11 @@
       <span class="song-dot"></span>
       <span class="song-title" id="songTitle">My moon, my girl</span>
       <div class="track-controls">
-        <button class="track-btn" id="prevBtn" aria-label="Canción anterior" title="Anterior">⏮</button>
-        <button class="track-btn" id="nextBtn" aria-label="Siguiente canción" title="Siguiente">⏭</button>
+        <button class="track-btn" id="prevBtn" type="button" aria-label="Canción anterior" title="Anterior">⏮</button>
+        <button class="track-btn" id="nextBtn" type="button" aria-label="Siguiente canción" title="Siguiente">⏭</button>
       </div>
       <div class="vol-wrap">
-        <button id="muteBtn" aria-label="Silenciar">🔊</button>
+        <button id="muteBtn" type="button" aria-label="Silenciar">🔊</button>
         <input id="volumeSlider" type="range" min="0" max="1" step="0.01" value="0.7" />
       </div>
     </div>
@@ -240,6 +253,7 @@
 
     let currentTrack = 0;
     let started = false;
+    let animId = null;
 
     const audio = document.getElementById("bgMusic");
     const songTitleEl = document.getElementById("songTitle");
@@ -273,12 +287,10 @@
       loadTrack(currentTrack + 1, true);
     });
 
-    // Cuando termina una canción, pasa automáticamente a la siguiente
     audio.addEventListener("ended", () => {
       loadTrack(currentTrack + 1, true);
     });
 
-    // Control de volumen
     volumeSlider.addEventListener("input", () => {
       audio.volume = parseFloat(volumeSlider.value);
       audio.muted = audio.volume === 0;
@@ -558,20 +570,36 @@
       }
 
       t++;
-      requestAnimationFrame(render);
+      animId = requestAnimationFrame(render);
     }
 
-    starBtn.addEventListener("click", () => {
+    function openBouquet() {
       if (started) return;
       started = true;
 
       audio.play().catch(() => {});
-      intro.classList.add("hidden");
-      mainScene.classList.add("visible");
+
+      intro.classList.add("fade-out");
+      setTimeout(() => {
+        intro.style.display = "none";
+      }, 450);
+
+      mainScene.classList.add("active");
+      requestAnimationFrame(() => {
+        mainScene.classList.add("visible");
+      });
 
       typeWriter();
-      render();
-    });
+      if (!animId) {
+        render();
+      }
+    }
+
+    starBtn.addEventListener("click", openBouquet);
+    starBtn.addEventListener("touchend", (e) => {
+      e.preventDefault();
+      openBouquet();
+    }, { passive: false });
   </script>
 </body>
 </html>
