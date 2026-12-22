@@ -42,6 +42,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      box-shadow: 0 0 28px rgba(250, 204, 21, 0.35);
     }
 
     #starBtn:active {
@@ -74,6 +75,7 @@
       text-align: center;
       padding: 0 16px;
       letter-spacing: 2px;
+      text-shadow: 0 0 14px rgba(250, 204, 21, 0.5);
     }
     .msg .name { font-size: clamp(22px, 5vw, 32px); font-weight: bold; color: #fef08a; }
     .msg .sub { font-size: clamp(14px, 3.2vw, 18px); color: #facc15; margin-top: 4px; }
@@ -178,22 +180,22 @@
 
     const canvas = document.getElementById("c");
     const ctx = canvas.getContext("2d");
-    const W = 880, H = 680;
+    const W = 900, H = 700;
     canvas.width = W;
     canvas.height = H;
 
-    const stars = Array.from({ length: 95 }, () => ({
+    const stars = Array.from({ length: 110 }, () => ({
       x: Math.random() * W,
       y: Math.random() * H,
-      char: Math.random() > 0.4 ? "." : "*",
-      speed: 0.25 + Math.random() * 0.55,
-      alpha: 0.3 + Math.random() * 0.55
+      char: Math.random() > 0.45 ? "." : "*",
+      speed: 0.25 + Math.random() * 0.5,
+      alpha: 0.25 + Math.random() * 0.55
     }));
 
     const points = [];
     const chars = "@#%*+=:-.";
 
-    function createLocalPusher(cx, cy, cz, scale, tiltX, tiltY) {
+    function createLocalPusher(cx, cy, cz, scale, tiltX, tiltY, partGroup) {
       const cosX = Math.cos(tiltX), sinX = Math.sin(tiltX);
       const cosY = Math.cos(tiltY), sinY = Math.sin(tiltY);
       return function(lx, ly, lz, color, c) {
@@ -201,125 +203,213 @@
         const z1 = ly * sinX + lz * cosX;
         const x2 = lx * cosY + z1 * sinY;
         const z2 = -lx * sinY + z1 * cosY;
-        points.push({ x: cx + x2 * scale, y: cy + y1 * scale, z: cz + z2 * scale, color, c, kind: "flower" });
+        points.push({
+          x: cx + x2 * scale,
+          y: cy + y1 * scale,
+          z: cz + z2 * scale,
+          color,
+          c,
+          part: partGroup
+        });
       };
     }
 
+    // Girasol con pétalos rellenos y centro texturizado
     function addSunflower(cx, cy, cz, scale, tiltX, tiltY) {
-      const push = createLocalPusher(cx, cy, cz, scale, tiltX, tiltY);
-      for (let i = 0; i < 85; i++) {
-        const r = Math.sqrt(i / 85) * 26;
+      const push = createLocalPusher(cx, cy, cz, scale, tiltX, tiltY, "flower");
+      for (let i = 0; i < 120; i++) {
+        const r = Math.sqrt(i / 120) * 28;
         const a = i * 2.39996;
-        push(Math.cos(a) * r, Math.sin(a) * r, (1 - r / 30) * 9, "#92400e", chars[i % 4]);
+        push(Math.cos(a) * r, Math.sin(a) * r, (1 - r / 32) * 10, i % 2 === 0 ? "#78350f" : "#b45309", chars[i % 4]);
       }
-      for (let p = 0; p < 13; p++) {
-        const baseAngle = (p / 13) * Math.PI * 2;
-        for (let k = 0; k < 1; k += 0.16) {
-          const len = 26 + k * 52;
-          const spread = Math.sin(k * Math.PI) * 9;
-          for (let s = -1; s <= 1; s += 1) {
-            const a = baseAngle + (s * spread) / len;
-            push(Math.cos(a) * len, Math.sin(a) * len, Math.sin(k * Math.PI) * 7 + (p % 2 === 0 ? 3 : -3), p % 2 === 0 ? "#facc15" : "#eab308", chars[Math.floor((1 - k) * 4)]);
+      const petalCount = 16;
+      for (let p = 0; p < petalCount; p++) {
+        const baseAngle = (p / petalCount) * Math.PI * 2;
+        for (let k = 0; k <= 1; k += 0.12) {
+          const len = 26 + k * 56;
+          const halfW = Math.sin(k * Math.PI) * 10;
+          for (let s = -1; s <= 1; s += 0.5) {
+            const perp = baseAngle + Math.PI / 2;
+            const px = Math.cos(baseAngle) * len + Math.cos(perp) * s * halfW;
+            const py = Math.sin(baseAngle) * len + Math.sin(perp) * s * halfW;
+            const pz = Math.sin(k * Math.PI) * 8 + (p % 2 === 0 ? 3 : -3);
+            push(px, py, pz, p % 2 === 0 ? "#facc15" : "#eab308", k > 0.75 ? "*" : (k > 0.35 ? "#" : "%"));
           }
         }
       }
     }
 
-    function addRose(cx, cy, cz, scale, tiltX, tiltY, mainColor, darkColor) {
-      const push = createLocalPusher(cx, cy, cz, scale, tiltX, tiltY);
-      for (let i = 0; i < 140; i++) {
-        const k = i / 140;
-        const angle = k * Math.PI * 10;
-        const r = 4 + k * 34;
-        const wave = Math.sin(angle * 3) * (3 + k * 5);
-        const z = (1 - k) * 22 + Math.cos(angle * 2) * 3;
-        push(Math.cos(angle) * (r + wave), Math.sin(angle) * (r + wave), z, k < 0.45 ? darkColor : mainColor, k < 0.35 ? "@" : (k < 0.7 ? "#" : "*"));
+    // Rosa en espiral más densa
+    function addRose(cx, cy, cz, scale, tiltX, tiltY, mainColor, midColor, darkColor) {
+      const push = createLocalPusher(cx, cy, cz, scale, tiltX, tiltY, "flower");
+      for (let i = 0; i < 190; i++) {
+        const k = i / 190;
+        const angle = k * Math.PI * 12;
+        const r = 3 + k * 36;
+        const wave = Math.sin(angle * 3) * (3.5 + k * 5.5);
+        const z = (1 - k) * 24 + Math.cos(angle * 2) * 3;
+        const col = k < 0.35 ? darkColor : (k < 0.7 ? midColor : mainColor);
+        const ch = k < 0.3 ? "@" : (k < 0.65 ? "#" : (k < 0.88 ? "%" : "*"));
+        push(Math.cos(angle) * (r + wave), Math.sin(angle) * (r + wave), z, col, ch);
       }
     }
 
+    // Tulipán con forma de copa definida
     function addTulip(cx, cy, cz, scale, tiltX, tiltY, color1, color2) {
-      const push = createLocalPusher(cx, cy, cz, scale, tiltX, tiltY);
-      for (let p = 0; p < 5; p++) {
-        const offsetAngle = (p / 5) * Math.PI * 2;
-        for (let h = 0; h < 1; h += 0.1) {
-          const radius = Math.sin(h * Math.PI * 0.85) * 26;
-          const y = 24 - h * 58;
-          for (let w = -0.5; w <= 0.5; w += 0.33) {
-            const a = offsetAngle + w * 0.9;
-            push(Math.cos(a) * radius, y, Math.sin(a) * radius, p % 2 === 0 ? color1 : color2, h > 0.7 ? "*" : (h > 0.35 ? "#" : "@"));
+      const push = createLocalPusher(cx, cy, cz, scale, tiltX, tiltY, "flower");
+      for (let p = 0; p < 6; p++) {
+        const offsetAngle = (p / 6) * Math.PI * 2;
+        for (let h = 0; h <= 1; h += 0.09) {
+          const radius = Math.sin(h * Math.PI * 0.88) * 28;
+          const y = 26 - h * 62;
+          for (let w = -0.6; w <= 0.6; w += 0.3) {
+            const a = offsetAngle + w * 0.85;
+            push(
+              Math.cos(a) * radius,
+              y,
+              Math.sin(a) * radius,
+              p % 2 === 0 ? color1 : color2,
+              h > 0.72 ? "*" : (h > 0.35 ? "#" : "@")
+            );
           }
         }
       }
     }
 
+    // Tallos convergentes hacia el centro del ramo
     function addStem(startX, startY, startZ) {
-      for (let i = 0; i <= 32; i++) {
-        const k = i / 32;
-        points.push({ x: startX + (0 - startX) * k + Math.sin(k * Math.PI) * (startX * 0.06), y: startY + (190 - startY) * k, z: startZ + (0 - startZ) * k, color: "#22c55e", c: "|", kind: "stem" });
-      }
-      for (let i = 1; i <= 14; i++) {
-        const k = i / 14;
-        points.push({ x: -startX * 0.25 * k, y: 190 + 80 * k, z: -startZ * 0.22 * k, color: "#16a34a", c: "/", kind: "stem" });
+      const knotX = 0, knotY = 175, knotZ = 0;
+      for (let i = 0; i <= 34; i++) {
+        const k = i / 34;
+        const x = startX + (knotX - startX) * k + Math.sin(k * Math.PI) * (startX * 0.05);
+        const y = startY + (knotY - startY) * k;
+        const z = startZ + (knotZ - startZ) * k;
+        points.push({ x, y, z, color: "#22c55e", c: "|", part: "stem" });
       }
     }
 
+    // Hojas anchas alrededor de la base de las flores
     function addLeaf(ox, oy, oz, side, angle) {
       const ca = Math.cos(angle), sa = Math.sin(angle);
-      for (let k = 0; k < 1; k += 0.1) {
-        const len = k * 95;
-        const width = Math.sin(k * Math.PI) * 26;
-        for (let w = -width; w <= width; w += 10) {
+      for (let k = 0; k <= 1; k += 0.08) {
+        const len = k * 105;
+        const width = Math.sin(k * Math.PI) * 30;
+        for (let w = -width; w <= width; w += 8) {
           const lx = side * len, ly = w * 0.55;
-          points.push({ x: ox + lx * ca - ly * sa, y: oy + lx * sa + ly * ca, z: oz + Math.sin(k * Math.PI) * 10, color: k > 0.5 ? "#22c55e" : "#15803d", c: "*", kind: "leaf" });
+          points.push({
+            x: ox + lx * ca - ly * sa,
+            y: oy + lx * sa + ly * ca,
+            z: oz + Math.sin(k * Math.PI) * 12,
+            color: Math.abs(w) < width * 0.25 ? "#4ade80" : (k > 0.5 ? "#22c55e" : "#15803d"),
+            c: Math.abs(w) < width * 0.25 ? "+" : "*",
+            part: "leaf"
+          });
         }
       }
     }
 
+    // Envoltura del ramo (cono de papel por detrás y por delante)
+    function addBouquetWrap() {
+      const topY = 95;
+      const knotY = 185;
+      const bottomY = 305;
+
+      // Parte trasera y lateral del cono envolvente
+      for (let k = 0; k <= 1; k += 0.06) {
+        const y = topY + (knotY - topY) * k;
+        const halfSpan = 235 - k * 185;
+        for (let x = -halfSpan; x <= halfSpan; x += 9) {
+          const edge = Math.abs(Math.abs(x) - halfSpan) < 12;
+          const curveZ = -25 - Math.cos((x / Math.max(1, halfSpan)) * Math.PI * 0.5) * 35;
+          points.push({
+            x,
+            y,
+            z: curveZ,
+            color: edge ? "#e2e8f0" : "#334155",
+            c: edge ? "=" : ".",
+            part: "wrap"
+          });
+        }
+      }
+
+      // Cono inferior debajo del lazo (forma triangular de ramo)
+      for (let k = 0; k <= 1; k += 0.06) {
+        const y = knotY + (bottomY - knotY) * k;
+        const halfSpan = 48 * (1 - k * 0.78);
+        for (let x = -halfSpan; x <= halfSpan; x += 6) {
+          const border = Math.abs(Math.abs(x) - halfSpan) < 7 || k > 0.92;
+          points.push({
+            x,
+            y,
+            z: 18,
+            color: border ? "#f8fafc" : "#475569",
+            c: border ? (x < 0 ? "\\" : "/") : ":",
+            part: "wrap"
+          });
+        }
+      }
+
+      // Lazo central y cintas colgantes
+      for (let x = -46; x <= 46; x += 5) {
+        for (let y = -10; y <= 10; y += 5) {
+          points.push({ x, y: knotY + y, z: 32, color: "#fb7185", c: "#", part: "ribbon" });
+        }
+      }
+      for (let a = 0; a < Math.PI * 2; a += 0.28) {
+        points.push({ x: -50 + Math.cos(a) * 26, y: knotY + Math.sin(a) * 17, z: 36, color: "#fda4af", c: "@", part: "ribbon" });
+        points.push({ x: 50 + Math.cos(a) * 26,  y: knotY + Math.sin(a) * 17, z: 36, color: "#fda4af", c: "@", part: "ribbon" });
+      }
+      for (let k = 0; k <= 1; k += 0.1) {
+        points.push({ x: -18 - k * 28, y: knotY + 10 + k * 65, z: 34, color: "#f43f5e", c: "/", part: "ribbon" });
+        points.push({ x: 18 + k * 28,  y: knotY + 10 + k * 65, z: 34, color: "#f43f5e", c: "\\", part: "ribbon" });
+      }
+    }
+
+    // Arreglo en cúpula: flores altas atrás/centro y más bajas/abiertas a los lados y al frente
     const bouquet = [
-      { type: "sunflower", x: 0, y: -175, z: 15, s: 0.98, tx: -0.15, ty: 0 },
-      { type: "sunflower", x: -135, y: -125, z: 5, s: 0.88, tx: -0.1, ty: -0.35 },
-      { type: "sunflower", x: 135, y: -125, z: 5, s: 0.88, tx: -0.1, ty: 0.35 },
-      { type: "sunflower", x: -75, y: -35, z: 55, s: 0.82, tx: 0.1, ty: -0.15 },
-      { type: "sunflower", x: 75, y: -35, z: 55, s: 0.82, tx: 0.1, ty: 0.15 },
-      { type: "rose", x: -65, y: -145, z: 35, s: 0.95, tx: 0.1, ty: -0.1, c1: "#f43f5e", c2: "#9f1239" },
-      { type: "rose", x: 65, y: -145, z: 35, s: 0.95, tx: 0.1, ty: 0.1, c1: "#fb7185", c2: "#be123c" },
-      { type: "rose", x: 0, y: -80, z: 70, s: 1.05, tx: 0.15, ty: 0, c1: "#e11d48", c2: "#881337" },
-      { type: "rose", x: -165, y: -55, z: 20, s: 0.9, tx: 0.05, ty: -0.4, c1: "#fb7185", c2: "#be123c" },
-      { type: "rose", x: 165, y: -55, z: 20, s: 0.9, tx: 0.05, ty: 0.4, c1: "#f43f5e", c2: "#9f1239" },
-      { type: "rose", x: -125, y: 15, z: 45, s: 0.88, tx: 0.18, ty: -0.2, c1: "#e11d48", c2: "#881337" },
-      { type: "rose", x: 125, y: 15, z: 45, s: 0.88, tx: 0.18, ty: 0.2, c1: "#f472b6", c2: "#be185d" },
-      { type: "tulip", x: -195, y: -125, z: -15, s: 0.95, tx: 0.1, ty: -0.4, c1: "#c084fc", c2: "#a855f7" },
-      { type: "tulip", x: 195, y: -125, z: -15, s: 0.95, tx: 0.1, ty: 0.4, c1: "#f472b6", c2: "#ec4899" },
-      { type: "tulip", x: -215, y: -10, z: -20, s: 0.92, tx: 0.1, ty: -0.5, c1: "#fb923c", c2: "#f97316" },
-      { type: "tulip", x: 215, y: -10, z: -20, s: 0.92, tx: 0.1, ty: 0.5, c1: "#c084fc", c2: "#9333ea" },
-      { type: "tulip", x: -45, y: -215, z: -20, s: 0.9, tx: 0.05, ty: -0.1, c1: "#f472b6", c2: "#db2777" },
-      { type: "tulip", x: 45, y: -215, z: -20, s: 0.9, tx: 0.05, ty: 0.1, c1: "#fb923c", c2: "#ea580c" }
+      // Fila trasera / superior (cúpula)
+      { type: "tulip",     x: -185, y: -135, z: -15, s: 0.95, tx: 0.08, ty: -0.35, c1: "#c084fc", c2: "#9333ea" },
+      { type: "sunflower", x: -95,  y: -175, z: -5,  s: 0.92, tx: -0.1, ty: -0.2 },
+      { type: "sunflower", x: 0,    y: -195, z: 5,   s: 1.02, tx: -0.15,ty: 0 },
+      { type: "sunflower", x: 95,   y: -175, z: -5,  s: 0.92, tx: -0.1, ty: 0.2 },
+      { type: "tulip",     x: 185,  y: -135, z: -15, s: 0.95, tx: 0.08, ty: 0.35,  c1: "#f472b6", c2: "#db2777" },
+
+      // Fila media
+      { type: "rose",      x: -145, y: -85,  z: 20,  s: 0.95, tx: 0.08, ty: -0.3,  c1: "#fb7185", c2: "#e11d48", c3: "#881337" },
+      { type: "sunflower", x: -55,  y: -115, z: 25,  s: 0.9,  tx: -0.05,ty: -0.1 },
+      { type: "rose",      x: 55,   y: -115, z: 25,  s: 0.9,  tx: -0.05,ty: 0.1,   c1: "#f43f5e", c2: "#be123c", c3: "#881337" },
+      { type: "rose",      x: 145,  y: -85,  z: 20,  s: 0.95, tx: 0.08, ty: 0.3,   c1: "#fb7185", c2: "#e11d48", c3: "#881337" },
+
+      // Fila frontal y bordes del ramo
+      { type: "tulip",     x: -215, y: -35,  z: 10,  s: 0.9,  tx: 0.12, ty: -0.45, c1: "#fb923c", c2: "#ea580c" },
+      { type: "rose",      x: -115, y: -20,  z: 48,  s: 0.92, tx: 0.15, ty: -0.2,  c1: "#e11d48", c2: "#be123c", c3: "#881337" },
+      { type: "sunflower", x: 0,    y: -45,  z: 62,  s: 0.94, tx: 0.12, ty: 0 },
+      { type: "rose",      x: 115,  y: -20,  z: 48,  s: 0.92, tx: 0.15, ty: 0.2,   c1: "#fb7185", c2: "#e11d48", c3: "#881337" },
+      { type: "tulip",     x: 215,  y: -35,  z: 10,  s: 0.9,  tx: 0.12, ty: 0.45,  c1: "#c084fc", c2: "#a855f7" },
+
+      // Flores bajas para dar volumen de ramo completo
+      { type: "rose",      x: -70,  y: 40,   z: 55,  s: 0.85, tx: 0.22, ty: -0.15, c1: "#f472b6", c2: "#db2777", c3: "#831843" },
+      { type: "tulip",     x: 0,    y: 35,   z: 68,  s: 0.86, tx: 0.2,  ty: 0,     c1: "#fb923c", c2: "#f97316" },
+      { type: "rose",      x: 70,   y: 40,   z: 55,  s: 0.85, tx: 0.22, ty: 0.15,  c1: "#e11d48", c2: "#be123c", c3: "#881337" }
     ];
 
     for (const f of bouquet) {
-      addStem(f.x, f.y + 18, f.z);
+      addStem(f.x, f.y + 16, f.z);
+    }
+
+    addLeaf(-95,  65, 25, -1, 0.35);
+    addLeaf(95,   65, 25, 1, -0.35);
+    addLeaf(-145, 25, 15, -1, 0.15);
+    addLeaf(145,  25, 15, 1, -0.15);
+    addLeaf(-55,  95, 35, -1, 0.55);
+    addLeaf(55,   95, 35, 1, -0.55);
+
+    addBouquetWrap();
+
+    for (const f of bouquet) {
       if (f.type === "sunflower") addSunflower(f.x, f.y, f.z, f.s, f.tx, f.ty);
-      else if (f.type === "rose") addRose(f.x, f.y, f.z, f.s, f.tx, f.ty, f.c1, f.c2);
+      else if (f.type === "rose") addRose(f.x, f.y, f.z, f.s, f.tx, f.ty, f.c1, f.c2, f.c3);
       else if (f.type === "tulip") addTulip(f.x, f.y, f.z, f.s, f.tx, f.ty, f.c1, f.c2);
-    }
-
-    addLeaf(-65, 80, 20, -1, 0.35);
-    addLeaf(65, 80, 20, 1, -0.35);
-    addLeaf(-40, 125, 35, -1, 0.6);
-    addLeaf(40, 125, 35, 1, -0.6);
-    addLeaf(-120, 35, -10, -1, 0.15);
-    addLeaf(120, 35, -10, 1, -0.15);
-    addLeaf(-155, -20, -25, -1, -0.15);
-    addLeaf(155, -20, -25, 1, 0.15);
-
-    for (let x = -42; x <= 42; x += 6) {
-      for (let y = -10; y <= 10; y += 6) {
-        points.push({ x, y: 188 + y, z: 24, color: "#f43f5e", c: "#", kind: "ribbon" });
-      }
-    }
-    for (let a = 0; a < Math.PI * 2; a += 0.32) {
-      points.push({ x: -46 + Math.cos(a) * 24, y: 188 + Math.sin(a) * 16, z: 28, color: "#fb7185", c: "@", kind: "ribbon" });
-      points.push({ x: 46 + Math.cos(a) * 24, y: 188 + Math.sin(a) * 16, z: 28, color: "#fb7185", c: "@", kind: "ribbon" });
     }
 
     const nameStr = "Nat";
@@ -349,19 +439,28 @@
         ctx.fillText(s.char, s.x, s.y);
       }
 
-      const rotY = Math.sin(t * 0.012) * 0.4;
+      const rotY = Math.sin(t * 0.012) * 0.36;
       const open = Math.min(1, t / 85);
       const cosY = Math.cos(rotY);
       const sinY = Math.sin(rotY);
 
       const projected = points.map(p => {
-        const px = p.x * open;
-        const py = p.y * (p.kind === "stem" || p.kind === "ribbon" ? 1 : open);
-        const pz = p.z * open;
+        const expand = p.part === "flower" || p.part === "leaf" ? open : (0.35 + 0.65 * open);
+        const px = p.x * expand;
+        const py = p.y * (p.part === "flower" ? expand : 1);
+        const pz = p.z * expand;
+
         const rx = px * cosY + pz * sinY;
         const rz = -px * sinY + pz * cosY;
-        const scale = 560 / (560 + rz);
-        return { sx: W / 2 + rx * scale, sy: H / 2 + (py + 35) * scale, z: rz, color: p.color, c: p.c };
+        const scale = 580 / (580 + rz);
+
+        return {
+          sx: W / 2 + rx * scale,
+          sy: H / 2 + (py + 15) * scale,
+          z: rz,
+          color: p.color,
+          c: p.c
+        };
       });
 
       projected.sort((a, b) => a.z - b.z);
