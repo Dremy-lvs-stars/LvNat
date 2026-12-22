@@ -23,30 +23,33 @@
       inset: 0;
       background: #050508;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      z-index: 100;
+      gap: 16px;
+      z-index: 9999;
     }
 
     #starBtn {
-      background: rgba(250, 204, 21, 0.08);
+      background: rgba(250, 204, 21, 0.1);
       border: 2px solid #fde047;
       color: #fde047;
-      width: 104px;
-      height: 104px;
+      width: 110px;
+      height: 110px;
       border-radius: 50%;
-      font-size: 48px;
+      font-size: 52px;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       box-shadow: 0 0 28px rgba(250, 204, 21, 0.45);
-      transition: transform 0.2s ease, background 0.2s ease;
     }
 
-    #starBtn:hover {
-      transform: scale(1.08);
-      background: rgba(250, 204, 21, 0.18);
+    #hint {
+      color: #fef08a;
+      font-size: 14px;
+      letter-spacing: 2px;
+      opacity: 0.85;
     }
 
     #mainScene {
@@ -55,12 +58,6 @@
       align-items: center;
       justify-content: center;
       width: 100%;
-      position: relative;
-      z-index: 10;
-    }
-
-    #mainScene.visible {
-      display: flex;
     }
 
     canvas {
@@ -76,18 +73,8 @@
       letter-spacing: 2px;
       text-shadow: 0 0 14px rgba(250, 204, 21, 0.55);
     }
-
-    .msg .name {
-      font-size: clamp(22px, 5vw, 32px);
-      font-weight: bold;
-      color: #fef08a;
-    }
-
-    .msg .sub {
-      font-size: clamp(14px, 3.2vw, 18px);
-      color: #facc15;
-      margin-top: 4px;
-    }
+    .msg .name { font-size: clamp(22px, 5vw, 32px); font-weight: bold; color: #fef08a; }
+    .msg .sub { font-size: clamp(14px, 3.2vw, 18px); color: #facc15; margin-top: 4px; }
 
     .mini-player {
       position: fixed;
@@ -106,67 +93,21 @@
       z-index: 30;
       max-width: 95vw;
     }
-
-    .song-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #22c55e;
-      flex-shrink: 0;
-    }
-
-    .song-title {
-      font-size: 13px;
-      font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 170px;
-      color: #e2e8f0;
-    }
-
-    .track-controls {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .track-btn {
-      background: rgba(255, 255, 255, 0.1);
-      border: none;
-      color: #f1f5f9;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      font-size: 11px;
-      cursor: pointer;
-    }
-
-    .vol-wrap {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    #muteBtn {
-      background: none;
-      border: none;
-      color: #cbd5e1;
-      font-size: 13px;
-      cursor: pointer;
-    }
-
-    #volumeSlider {
-      width: 64px;
-      cursor: pointer;
-    }
+    .song-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; flex-shrink: 0; }
+    .song-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; color: #e2e8f0; }
+    .track-controls { display: flex; align-items: center; gap: 4px; }
+    .track-btn { background: rgba(255, 255, 255, 0.1); border: none; color: #f1f5f9; width: 24px; height: 24px; border-radius: 50%; font-size: 11px; cursor: pointer; }
+    .vol-wrap { display: flex; align-items: center; gap: 5px; }
+    #muteBtn { background: none; border: none; color: #cbd5e1; font-size: 13px; cursor: pointer; }
+    #volumeSlider { width: 64px; cursor: pointer; }
   </style>
 </head>
 <body>
   <audio id="bgMusic" preload="auto"></audio>
 
   <div id="intro">
-    <button id="starBtn" type="button" aria-label="Abrir">★</button>
+    <button id="starBtn" type="button" onclick="abrirRamo()">★</button>
+    <div id="hint">Toca la estrella</div>
   </div>
 
   <div id="mainScene">
@@ -180,12 +121,12 @@
       <span class="song-dot"></span>
       <span class="song-title" id="songTitle">My moon, my girl</span>
       <div class="track-controls">
-        <button class="track-btn" id="prevBtn" type="button" aria-label="Canción anterior">⏮</button>
-        <button class="track-btn" id="nextBtn" type="button" aria-label="Siguiente canción">⏭</button>
+        <button class="track-btn" id="prevBtn" type="button" onclick="cambiarCancion(-1)">⏮</button>
+        <button class="track-btn" id="nextBtn" type="button" onclick="cambiarCancion(1)">⏭</button>
       </div>
       <div class="vol-wrap">
-        <button id="muteBtn" type="button" aria-label="Silenciar">🔊</button>
-        <input id="volumeSlider" type="range" min="0" max="1" step="0.01" value="0.7" />
+        <button id="muteBtn" type="button" onclick="toggleMute()">🔊</button>
+        <input id="volumeSlider" type="range" min="0" max="1" step="0.01" value="0.7" oninput="cambiarVolumen(this.value)" />
       </div>
     </div>
   </div>
@@ -193,7 +134,7 @@
   <script>
     const playlist = [
       { title: "My moon, my girl", src: "Mymoon.m4a" },
-      { title: "12:12 - Niño condor", src: encodeURI("niñocondor.m4a") }
+      { title: "12:12 - Niño condor", src: "ni%C3%B1ocondor.m4a" }
     ];
 
     let currentTrack = 0;
@@ -202,43 +143,38 @@
 
     const audio = document.getElementById("bgMusic");
     const songTitleEl = document.getElementById("songTitle");
-    const prevBtn = document.getElementById("prevBtn");
-    const nextBtn = document.getElementById("nextBtn");
-    const intro = document.getElementById("intro");
-    const starBtn = document.getElementById("starBtn");
-    const mainScene = document.getElementById("mainScene");
-    const volumeSlider = document.getElementById("volumeSlider");
     const muteBtn = document.getElementById("muteBtn");
 
-    function loadTrack(index, autoplay = false) {
+    function cargarCancion(index, reproducir) {
       currentTrack = (index + playlist.length) % playlist.length;
-      const track = playlist[currentTrack];
-      songTitleEl.textContent = track.title;
-      audio.src = track.src;
+      songTitleEl.textContent = playlist[currentTrack].title;
+      audio.src = playlist[currentTrack].src;
       audio.load();
-      if (autoplay) {
-        audio.play().catch(() => {});
+      if (reproducir) {
+        audio.play().catch(function() {});
       }
     }
 
-    loadTrack(0, false);
-    audio.volume = parseFloat(volumeSlider.value);
+    function cambiarCancion(paso) {
+      cargarCancion(currentTrack + paso, true);
+    }
 
-    prevBtn.addEventListener("click", () => loadTrack(currentTrack - 1, true));
-    nextBtn.addEventListener("click", () => loadTrack(currentTrack + 1, true));
-    audio.addEventListener("ended", () => loadTrack(currentTrack + 1, true));
-
-    volumeSlider.addEventListener("input", () => {
-      audio.volume = parseFloat(volumeSlider.value);
+    function cambiarVolumen(val) {
+      audio.volume = parseFloat(val);
       audio.muted = audio.volume === 0;
       muteBtn.textContent = audio.muted ? "🔇" : "🔊";
-    });
+    }
 
-    muteBtn.addEventListener("click", () => {
+    function toggleMute() {
       audio.muted = !audio.muted;
       muteBtn.textContent = audio.muted ? "🔇" : "🔊";
-    });
+    }
 
+    cargarCancion(0, false);
+    audio.volume = 0.7;
+    audio.addEventListener("ended", function() { cambiarCancion(1); });
+
+    // --- Ramo ASCII 3D ---
     const canvas = document.getElementById("c");
     const ctx = canvas.getContext("2d");
     const W = 880, H = 680;
@@ -259,21 +195,12 @@
     function createLocalPusher(cx, cy, cz, scale, tiltX, tiltY) {
       const cosX = Math.cos(tiltX), sinX = Math.sin(tiltX);
       const cosY = Math.cos(tiltY), sinY = Math.sin(tiltY);
-
       return function(lx, ly, lz, color, c) {
         const y1 = ly * cosX - lz * sinX;
         const z1 = ly * sinX + lz * cosX;
         const x2 = lx * cosY + z1 * sinY;
         const z2 = -lx * sinY + z1 * cosY;
-
-        points.push({
-          x: cx + x2 * scale,
-          y: cy + y1 * scale,
-          z: cz + z2 * scale,
-          color,
-          c,
-          kind: "flower"
-        });
+        points.push({ x: cx + x2 * scale, y: cy + y1 * scale, z: cz + z2 * scale, color, c, kind: "flower" });
       };
     }
 
@@ -284,21 +211,14 @@
         const a = i * 2.39996;
         push(Math.cos(a) * r, Math.sin(a) * r, (1 - r / 30) * 9, "#92400e", chars[i % 4]);
       }
-      const petalCount = 13;
-      for (let p = 0; p < petalCount; p++) {
-        const baseAngle = (p / petalCount) * Math.PI * 2;
-        for (let t = 0; t < 1; t += 0.16) {
-          const len = 26 + t * 52;
-          const spread = Math.sin(t * Math.PI) * 9;
+      for (let p = 0; p < 13; p++) {
+        const baseAngle = (p / 13) * Math.PI * 2;
+        for (let k = 0; k < 1; k += 0.16) {
+          const len = 26 + k * 52;
+          const spread = Math.sin(k * Math.PI) * 9;
           for (let s = -1; s <= 1; s += 1) {
             const a = baseAngle + (s * spread) / len;
-            push(
-              Math.cos(a) * len,
-              Math.sin(a) * len,
-              Math.sin(t * Math.PI) * 7 + (p % 2 === 0 ? 3 : -3),
-              p % 2 === 0 ? "#facc15" : "#eab308",
-              chars[Math.floor((1 - t) * 4)]
-            );
+            push(Math.cos(a) * len, Math.sin(a) * len, Math.sin(k * Math.PI) * 7 + (p % 2 === 0 ? 3 : -3), p % 2 === 0 ? "#facc15" : "#eab308", chars[Math.floor((1 - k) * 4)]);
           }
         }
       }
@@ -307,18 +227,12 @@
     function addRose(cx, cy, cz, scale, tiltX, tiltY, mainColor, darkColor) {
       const push = createLocalPusher(cx, cy, cz, scale, tiltX, tiltY);
       for (let i = 0; i < 140; i++) {
-        const t = i / 140;
-        const angle = t * Math.PI * 10;
-        const r = 4 + t * 34;
-        const wave = Math.sin(angle * 3) * (3 + t * 5);
-        const z = (1 - t) * 22 + Math.cos(angle * 2) * 3;
-        push(
-          Math.cos(angle) * (r + wave),
-          Math.sin(angle) * (r + wave),
-          z,
-          t < 0.45 ? darkColor : mainColor,
-          t < 0.35 ? "@" : (t < 0.7 ? "#" : "*")
-        );
+        const k = i / 140;
+        const angle = k * Math.PI * 10;
+        const r = 4 + k * 34;
+        const wave = Math.sin(angle * 3) * (3 + k * 5);
+        const z = (1 - k) * 22 + Math.cos(angle * 2) * 3;
+        push(Math.cos(angle) * (r + wave), Math.sin(angle) * (r + wave), z, k < 0.45 ? darkColor : mainColor, k < 0.35 ? "@" : (k < 0.7 ? "#" : "*"));
       }
     }
 
@@ -331,86 +245,54 @@
           const y = 24 - h * 58;
           for (let w = -0.5; w <= 0.5; w += 0.33) {
             const a = offsetAngle + w * 0.9;
-            push(
-              Math.cos(a) * radius,
-              y,
-              Math.sin(a) * radius,
-              p % 2 === 0 ? color1 : color2,
-              h > 0.7 ? "*" : (h > 0.35 ? "#" : "@")
-            );
+            push(Math.cos(a) * radius, y, Math.sin(a) * radius, p % 2 === 0 ? color1 : color2, h > 0.7 ? "*" : (h > 0.35 ? "#" : "@"));
           }
         }
       }
     }
 
     function addStem(startX, startY, startZ) {
-      const knotX = 0, knotY = 190, knotZ = 0;
-      const steps = 32;
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps;
-        points.push({
-          x: startX + (knotX - startX) * t + Math.sin(t * Math.PI) * (startX * 0.06),
-          y: startY + (knotY - startY) * t,
-          z: startZ + (knotZ - startZ) * t,
-          color: "#22c55e",
-          c: "|",
-          kind: "stem"
-        });
+      for (let i = 0; i <= 32; i++) {
+        const k = i / 32;
+        points.push({ x: startX + (0 - startX) * k + Math.sin(k * Math.PI) * (startX * 0.06), y: startY + (190 - startY) * k, z: startZ + (0 - startZ) * k, color: "#22c55e", c: "|", kind: "stem" });
       }
       for (let i = 1; i <= 14; i++) {
-        const t = i / 14;
-        points.push({
-          x: knotX - startX * 0.25 * t,
-          y: knotY + 80 * t,
-          z: knotZ - startZ * 0.22 * t,
-          color: "#16a34a",
-          c: "/",
-          kind: "stem"
-        });
+        const k = i / 14;
+        points.push({ x: -startX * 0.25 * k, y: 190 + 80 * k, z: -startZ * 0.22 * k, color: "#16a34a", c: "/", kind: "stem" });
       }
     }
 
     function addLeaf(ox, oy, oz, side, angle) {
       const ca = Math.cos(angle), sa = Math.sin(angle);
-      for (let t = 0; t < 1; t += 0.1) {
-        const len = t * 95;
-        const width = Math.sin(t * Math.PI) * 26;
+      for (let k = 0; k < 1; k += 0.1) {
+        const len = k * 95;
+        const width = Math.sin(k * Math.PI) * 26;
         for (let w = -width; w <= width; w += 10) {
-          const lx = side * len;
-          const ly = w * 0.55;
-          points.push({
-            x: ox + lx * ca - ly * sa,
-            y: oy + lx * sa + ly * ca,
-            z: oz + Math.sin(t * Math.PI) * 10,
-            color: t > 0.5 ? "#22c55e" : "#15803d",
-            c: "*",
-            kind: "leaf"
-          });
+          const lx = side * len, ly = w * 0.55;
+          points.push({ x: ox + lx * ca - ly * sa, y: oy + lx * sa + ly * ca, z: oz + Math.sin(k * Math.PI) * 10, color: k > 0.5 ? "#22c55e" : "#15803d", c: "*", kind: "leaf" });
         }
       }
     }
 
     const bouquet = [
-      { type: "sunflower", x: 0,    y: -175, z: 15,  s: 0.98, tx: -0.15, ty: 0 },
-      { type: "sunflower", x: -135, y: -125, z: 5,   s: 0.88, tx: -0.1,  ty: -0.35 },
-      { type: "sunflower", x: 135,  y: -125, z: 5,   s: 0.88, tx: -0.1,  ty: 0.35 },
-      { type: "sunflower", x: -75,  y: -35,  z: 55,  s: 0.82, tx: 0.1,   ty: -0.15 },
-      { type: "sunflower", x: 75,   y: -35,  z: 55,  s: 0.82, tx: 0.1,   ty: 0.15 },
-
-      { type: "rose", x: -65,  y: -145, z: 35,  s: 0.95, tx: 0.1,  ty: -0.1, c1: "#f43f5e", c2: "#9f1239" },
-      { type: "rose", x: 65,   y: -145, z: 35,  s: 0.95, tx: 0.1,  ty: 0.1,  c1: "#fb7185", c2: "#be123c" },
-      { type: "rose", x: 0,    y: -80,  z: 70,  s: 1.05, tx: 0.15, ty: 0,    c1: "#e11d48", c2: "#881337" },
-      { type: "rose", x: -165, y: -55,  z: 20,  s: 0.9,  tx: 0.05, ty: -0.4, c1: "#fb7185", c2: "#be123c" },
-      { type: "rose", x: 165,  y: -55,  z: 20,  s: 0.9,  tx: 0.05, ty: 0.4,  c1: "#f43f5e", c2: "#9f1239" },
-      { type: "rose", x: -125, y: 15,   z: 45,  s: 0.88, tx: 0.18, ty: -0.2, c1: "#e11d48", c2: "#881337" },
-      { type: "rose", x: 125,  y: 15,   z: 45,  s: 0.88, tx: 0.18, ty: 0.2,  c1: "#f472b6", c2: "#be185d" },
-
+      { type: "sunflower", x: 0, y: -175, z: 15, s: 0.98, tx: -0.15, ty: 0 },
+      { type: "sunflower", x: -135, y: -125, z: 5, s: 0.88, tx: -0.1, ty: -0.35 },
+      { type: "sunflower", x: 135, y: -125, z: 5, s: 0.88, tx: -0.1, ty: 0.35 },
+      { type: "sunflower", x: -75, y: -35, z: 55, s: 0.82, tx: 0.1, ty: -0.15 },
+      { type: "sunflower", x: 75, y: -35, z: 55, s: 0.82, tx: 0.1, ty: 0.15 },
+      { type: "rose", x: -65, y: -145, z: 35, s: 0.95, tx: 0.1, ty: -0.1, c1: "#f43f5e", c2: "#9f1239" },
+      { type: "rose", x: 65, y: -145, z: 35, s: 0.95, tx: 0.1, ty: 0.1, c1: "#fb7185", c2: "#be123c" },
+      { type: "rose", x: 0, y: -80, z: 70, s: 1.05, tx: 0.15, ty: 0, c1: "#e11d48", c2: "#881337" },
+      { type: "rose", x: -165, y: -55, z: 20, s: 0.9, tx: 0.05, ty: -0.4, c1: "#fb7185", c2: "#be123c" },
+      { type: "rose", x: 165, y: -55, z: 20, s: 0.9, tx: 0.05, ty: 0.4, c1: "#f43f5e", c2: "#9f1239" },
+      { type: "rose", x: -125, y: 15, z: 45, s: 0.88, tx: 0.18, ty: -0.2, c1: "#e11d48", c2: "#881337" },
+      { type: "rose", x: 125, y: 15, z: 45, s: 0.88, tx: 0.18, ty: 0.2, c1: "#f472b6", c2: "#be185d" },
       { type: "tulip", x: -195, y: -125, z: -15, s: 0.95, tx: 0.1, ty: -0.4, c1: "#c084fc", c2: "#a855f7" },
-      { type: "tulip", x: 195,  y: -125, z: -15, s: 0.95, tx: 0.1, ty: 0.4,  c1: "#f472b6", c2: "#ec4899" },
-      { type: "tulip", x: -215, y: -10,  z: -20, s: 0.92, tx: 0.1, ty: -0.5, c1: "#fb923c", c2: "#f97316" },
-      { type: "tulip", x: 215,  y: -10,  z: -20, s: 0.92, tx: 0.1, ty: 0.5,  c1: "#c084fc", c2: "#9333ea" },
-      { type: "tulip", x: -45,  y: -215, z: -20, s: 0.9,  tx: 0.05,ty: -0.1, c1: "#f472b6", c2: "#db2777" },
-      { type: "tulip", x: 45,   y: -215, z: -20, s: 0.9,  tx: 0.05,ty: 0.1,  c1: "#fb923c", c2: "#ea580c" }
+      { type: "tulip", x: 195, y: -125, z: -15, s: 0.95, tx: 0.1, ty: 0.4, c1: "#f472b6", c2: "#ec4899" },
+      { type: "tulip", x: -215, y: -10, z: -20, s: 0.92, tx: 0.1, ty: -0.5, c1: "#fb923c", c2: "#f97316" },
+      { type: "tulip", x: 215, y: -10, z: -20, s: 0.92, tx: 0.1, ty: 0.5, c1: "#c084fc", c2: "#9333ea" },
+      { type: "tulip", x: -45, y: -215, z: -20, s: 0.9, tx: 0.05, ty: -0.1, c1: "#f472b6", c2: "#db2777" },
+      { type: "tulip", x: 45, y: -215, z: -20, s: 0.9, tx: 0.05, ty: 0.1, c1: "#fb923c", c2: "#ea580c" }
     ];
 
     for (const f of bouquet) {
@@ -436,7 +318,7 @@
     }
     for (let a = 0; a < Math.PI * 2; a += 0.32) {
       points.push({ x: -46 + Math.cos(a) * 24, y: 188 + Math.sin(a) * 16, z: 28, color: "#fb7185", c: "@", kind: "ribbon" });
-      points.push({ x: 46 + Math.cos(a) * 24,  y: 188 + Math.sin(a) * 16, z: 28, color: "#fb7185", c: "@", kind: "ribbon" });
+      points.push({ x: 46 + Math.cos(a) * 24, y: 188 + Math.sin(a) * 16, z: 28, color: "#fb7185", c: "@", kind: "ribbon" });
     }
 
     const nameStr = "Nat";
@@ -446,21 +328,15 @@
     const subEl = document.getElementById("subText");
 
     function typeWriter() {
-      if (charIdx <= nameStr.length) {
-        nameEl.textContent = nameStr.slice(0, charIdx);
-      } else if (charIdx <= nameStr.length + subStr.length) {
-        subEl.textContent = subStr.slice(0, charIdx - nameStr.length);
-      }
+      if (charIdx <= nameStr.length) nameEl.textContent = nameStr.slice(0, charIdx);
+      else if (charIdx <= nameStr.length + subStr.length) subEl.textContent = subStr.slice(0, charIdx - nameStr.length);
       charIdx++;
-      if (charIdx <= nameStr.length + subStr.length + 1) {
-        setTimeout(typeWriter, 180);
-      }
+      if (charIdx <= nameStr.length + subStr.length + 1) setTimeout(typeWriter, 180);
     }
 
     function render() {
       ctx.fillStyle = "#050508";
       ctx.fillRect(0, 0, W, H);
-
       ctx.font = "bold 10px 'Courier New', monospace";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -481,22 +357,13 @@
         const px = p.x * open;
         const py = p.y * (p.kind === "stem" || p.kind === "ribbon" ? 1 : open);
         const pz = p.z * open;
-
         const rx = px * cosY + pz * sinY;
         const rz = -px * sinY + pz * cosY;
         const scale = 560 / (560 + rz);
-
-        return {
-          sx: W / 2 + rx * scale,
-          sy: H / 2 + (py + 35) * scale,
-          z: rz,
-          color: p.color,
-          c: p.c
-        };
+        return { sx: W / 2 + rx * scale, sy: H / 2 + (py + 35) * scale, z: rz, color: p.color, c: p.c };
       });
 
       projected.sort((a, b) => a.z - b.z);
-
       for (const p of projected) {
         ctx.fillStyle = p.color;
         ctx.fillText(p.c, p.sx, p.sy);
@@ -506,17 +373,15 @@
       requestAnimationFrame(render);
     }
 
-    starBtn.addEventListener("click", () => {
+    function abrirRamo() {
       if (started) return;
       started = true;
-
-      intro.style.display = "none";
-      mainScene.classList.add("visible");
-      audio.play().catch(() => {});
-
+      document.getElementById("intro").style.display = "none";
+      document.getElementById("mainScene").style.display = "flex";
+      audio.play().catch(function() {});
       typeWriter();
       render();
-    });
+    }
   </script>
 </body>
 </html>
