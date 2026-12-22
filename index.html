@@ -18,25 +18,18 @@
       color: #fde047;
     }
 
-    /* Pantalla de inicio con botón de estrella */
     #intro {
       position: fixed;
       inset: 0;
       background: #050508;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      z-index: 50;
-      pointer-events: auto;
-      transition: opacity 0.5s ease;
+      z-index: 100;
     }
-    #intro.fade-out {
-      opacity: 0;
-      pointer-events: none;
-    }
+
     #starBtn {
-      background: rgba(250, 204, 21, 0.06);
+      background: rgba(250, 204, 21, 0.08);
       border: 2px solid #fde047;
       color: #fde047;
       width: 104px;
@@ -47,50 +40,35 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 0 28px rgba(250, 204, 21, 0.4);
-      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
-      animation: pulseStar 2s infinite ease-in-out;
-      position: relative;
-      z-index: 60;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
-    }
-    #starBtn:hover {
-      transform: scale(1.1);
-      background: rgba(250, 204, 21, 0.16);
-      box-shadow: 0 0 42px rgba(250, 204, 21, 0.7);
-    }
-    #starBtn:active {
-      transform: scale(0.96);
-    }
-    @keyframes pulseStar {
-      0%, 100% { box-shadow: 0 0 24px rgba(250, 204, 21, 0.35); }
-      50% { box-shadow: 0 0 38px rgba(250, 204, 21, 0.65); }
+      box-shadow: 0 0 28px rgba(250, 204, 21, 0.45);
+      transition: transform 0.2s ease, background 0.2s ease;
     }
 
-    /* Escena principal (oculta al inicio) */
+    #starBtn:hover {
+      transform: scale(1.08);
+      background: rgba(250, 204, 21, 0.18);
+    }
+
     #mainScene {
       display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       width: 100%;
-      opacity: 0;
-      transition: opacity 0.8s ease;
       position: relative;
-      z-index: 1;
+      z-index: 10;
     }
-    #mainScene.active {
+
+    #mainScene.visible {
       display: flex;
     }
-    #mainScene.visible {
-      opacity: 1;
-    }
+
     canvas {
       max-width: 100vw;
       max-height: 76vh;
       display: block;
     }
+
     .msg {
       margin-top: 4px;
       text-align: center;
@@ -98,26 +76,26 @@
       letter-spacing: 2px;
       text-shadow: 0 0 14px rgba(250, 204, 21, 0.55);
     }
+
     .msg .name {
       font-size: clamp(22px, 5vw, 32px);
       font-weight: bold;
       color: #fef08a;
     }
+
     .msg .sub {
       font-size: clamp(14px, 3.2vw, 18px);
       color: #facc15;
       margin-top: 4px;
     }
 
-    /* Mini barrita estilo Spotify */
     .mini-player {
       position: fixed;
       bottom: 16px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(18, 18, 22, 0.9);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      backdrop-filter: blur(8px);
+      background: rgba(18, 18, 22, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 999px;
       padding: 8px 16px;
       display: flex;
@@ -125,18 +103,18 @@
       gap: 10px;
       font-family: system-ui, -apple-system, sans-serif;
       color: #f8fafc;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
-      z-index: 25;
+      z-index: 30;
       max-width: 95vw;
     }
+
     .song-dot {
       width: 8px;
       height: 8px;
       border-radius: 50%;
       background: #22c55e;
-      box-shadow: 0 0 8px #22c55e;
       flex-shrink: 0;
     }
+
     .song-title {
       font-size: 13px;
       font-weight: 600;
@@ -144,16 +122,17 @@
       overflow: hidden;
       text-overflow: ellipsis;
       max-width: 170px;
-      letter-spacing: 0.2px;
       color: #e2e8f0;
     }
+
     .track-controls {
       display: flex;
       align-items: center;
       gap: 4px;
     }
+
     .track-btn {
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.1);
       border: none;
       color: #f1f5f9;
       width: 24px;
@@ -161,68 +140,35 @@
       border-radius: 50%;
       font-size: 11px;
       cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: background 0.2s ease, transform 0.15s ease;
     }
-    .track-btn:hover {
-      background: rgba(255, 255, 255, 0.18);
-      transform: scale(1.06);
-    }
+
     .vol-wrap {
       display: flex;
       align-items: center;
       gap: 5px;
     }
+
     #muteBtn {
       background: none;
       border: none;
       color: #cbd5e1;
       font-size: 13px;
       cursor: pointer;
-      padding: 2px;
-      line-height: 1;
     }
+
     #volumeSlider {
-      -webkit-appearance: none;
-      appearance: none;
       width: 64px;
-      height: 4px;
-      background: #475569;
-      border-radius: 999px;
-      outline: none;
-      cursor: pointer;
-    }
-    #volumeSlider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: #f8fafc;
-      cursor: pointer;
-    }
-    #volumeSlider::-moz-range-thumb {
-      width: 12px;
-      height: 12px;
-      border: none;
-      border-radius: 50%;
-      background: #f8fafc;
       cursor: pointer;
     }
   </style>
 </head>
 <body>
-  <!-- Audio -->
   <audio id="bgMusic" preload="auto"></audio>
 
-  <!-- Botón de estrella al inicio -->
   <div id="intro">
     <button id="starBtn" type="button" aria-label="Abrir">★</button>
   </div>
 
-  <!-- Escena del ramo -->
   <div id="mainScene">
     <canvas id="c"></canvas>
     <div class="msg">
@@ -230,13 +176,12 @@
       <div class="sub" id="subText"></div>
     </div>
 
-    <!-- Barrita estilo Spotify -->
     <div class="mini-player">
       <span class="song-dot"></span>
       <span class="song-title" id="songTitle">My moon, my girl</span>
       <div class="track-controls">
-        <button class="track-btn" id="prevBtn" type="button" aria-label="Canción anterior" title="Anterior">⏮</button>
-        <button class="track-btn" id="nextBtn" type="button" aria-label="Siguiente canción" title="Siguiente">⏭</button>
+        <button class="track-btn" id="prevBtn" type="button" aria-label="Canción anterior">⏮</button>
+        <button class="track-btn" id="nextBtn" type="button" aria-label="Siguiente canción">⏭</button>
       </div>
       <div class="vol-wrap">
         <button id="muteBtn" type="button" aria-label="Silenciar">🔊</button>
@@ -253,7 +198,7 @@
 
     let currentTrack = 0;
     let started = false;
-    let animId = null;
+    let t = 0;
 
     const audio = document.getElementById("bgMusic");
     const songTitleEl = document.getElementById("songTitle");
@@ -279,17 +224,9 @@
     loadTrack(0, false);
     audio.volume = parseFloat(volumeSlider.value);
 
-    prevBtn.addEventListener("click", () => {
-      loadTrack(currentTrack - 1, true);
-    });
-
-    nextBtn.addEventListener("click", () => {
-      loadTrack(currentTrack + 1, true);
-    });
-
-    audio.addEventListener("ended", () => {
-      loadTrack(currentTrack + 1, true);
-    });
+    prevBtn.addEventListener("click", () => loadTrack(currentTrack - 1, true));
+    nextBtn.addEventListener("click", () => loadTrack(currentTrack + 1, true));
+    audio.addEventListener("ended", () => loadTrack(currentTrack + 1, true));
 
     volumeSlider.addEventListener("input", () => {
       audio.volume = parseFloat(volumeSlider.value);
@@ -302,10 +239,8 @@
       muteBtn.textContent = audio.muted ? "🔇" : "🔊";
     });
 
-    // --- Animación del ramo ASCII 3D ---
     const canvas = document.getElementById("c");
     const ctx = canvas.getContext("2d");
-
     const W = 880, H = 680;
     canvas.width = W;
     canvas.height = H;
@@ -522,8 +457,6 @@
       }
     }
 
-    let t = 0;
-
     function render() {
       ctx.fillStyle = "#050508";
       ctx.fillRect(0, 0, W, H);
@@ -570,36 +503,20 @@
       }
 
       t++;
-      animId = requestAnimationFrame(render);
+      requestAnimationFrame(render);
     }
 
-    function openBouquet() {
+    starBtn.addEventListener("click", () => {
       if (started) return;
       started = true;
 
+      intro.style.display = "none";
+      mainScene.classList.add("visible");
       audio.play().catch(() => {});
 
-      intro.classList.add("fade-out");
-      setTimeout(() => {
-        intro.style.display = "none";
-      }, 450);
-
-      mainScene.classList.add("active");
-      requestAnimationFrame(() => {
-        mainScene.classList.add("visible");
-      });
-
       typeWriter();
-      if (!animId) {
-        render();
-      }
-    }
-
-    starBtn.addEventListener("click", openBouquet);
-    starBtn.addEventListener("touchend", (e) => {
-      e.preventDefault();
-      openBouquet();
-    }, { passive: false });
+      render();
+    });
   </script>
 </body>
 </html>
