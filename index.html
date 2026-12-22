@@ -5,192 +5,212 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Nat - love you</title>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
+      background: #050508;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       overflow: hidden;
+      font-family: "Courier New", Courier, monospace;
+      color: #fde047;
+    }
+    canvas {
+      max-width: 100vw;
+      max-height: 82vh;
+      display: block;
+    }
+    .msg {
+      margin-top: 8px;
+      text-align: center;
+      padding: 0 16px;
+      letter-spacing: 2px;
+      text-shadow: 0 0 12px rgba(250, 204, 21, 0.55);
+    }
+    .msg .name {
+      font-size: clamp(22px, 5vw, 32px);
+      font-weight: bold;
       color: #fef08a;
     }
-
-    canvas {
-      width: min(92vw, 460px);
-      height: auto;
-      display: block;
+    .msg .sub {
+      font-size: clamp(14px, 3.2vw, 18px);
+      color: #facc15;
+      margin-top: 4px;
     }
   </style>
 </head>
 <body>
-  <canvas id="scene" width="500" height="650"></canvas>
+  <canvas id="c"></canvas>
+  <div class="msg">
+    <div class="name" id="nameText"></div>
+    <div class="sub" id="subText"></div>
+  </div>
 
   <script>
-    const canvas = document.getElementById("scene");
+    const canvas = document.getElementById("c");
     const ctx = canvas.getContext("2d");
 
-    let t = 0;
+    const W = 720, H = 560;
+    canvas.width = W;
+    canvas.height = H;
 
-    // Partículas suaves flotando
-    const particles = Array.from({ length: 24 }, () => ({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      r: Math.random() * 2.2 + 0.8,
-      speed: Math.random() * 0.4 + 0.15,
-      alpha: Math.random() * 0.5 + 0.2
+    // Estrellas flotando en el fondo
+    const stars = Array.from({ length: 65 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      char: Math.random() > 0.5 ? "." : "*",
+      speed: 0.25 + Math.random() * 0.45,
+      alpha: 0.35 + Math.random() * 0.5
     }));
 
-    function drawParticles() {
-      for (const p of particles) {
-        p.y -= p.speed;
-        if (p.y < -10) {
-          p.y = canvas.height + 10;
-          p.x = Math.random() * canvas.width;
+    // Puntos 3D que forman el girasol en ASCII
+    const points = [];
+    const chars = "@#%*+=:-.";
+
+    // Centro del girasol (disco café con textura en espiral)
+    for (let i = 0; i < 240; i++) {
+      const r = Math.sqrt(i / 240) * 52;
+      const a = i * 2.39996; // ángulo áureo
+      points.push({
+        x: Math.cos(a) * r,
+        y: Math.sin(a) * r - 70,
+        z: (1 - r / 60) * 18,
+        type: "center",
+        c: chars[i % 4]
+      });
+    }
+
+    // Pétalos amarillos (2 capas para dar volumen)
+    const petalCount = 16;
+    for (let p = 0; p < petalCount; p++) {
+      const baseAngle = (p / petalCount) * Math.PI * 2;
+      for (let t = 0; t < 1; t += 0.08) {
+        const len = 52 + t * 115;
+        const spread = Math.sin(t * Math.PI) * 18;
+        for (let s = -1; s <= 1; s += 0.5) {
+          const r = len;
+          const a = baseAngle + (s * spread) / len;
+          points.push({
+            x: Math.cos(a) * r,
+            y: Math.sin(a) * r - 70,
+            z: Math.sin(t * Math.PI) * 14 + (p % 2 === 0 ? 5 : -5),
+            type: p % 2 === 0 ? "petal1" : "petal2",
+            c: chars[Math.floor((1 - t) * 5)]
+          });
         }
-        ctx.fillStyle = `rgba(253, 224, 71, ${p.alpha})`;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fill();
       }
     }
 
-    function drawStemAndLeaves(sway, stemProgress) {
-      const topY = 620 - 360 * stemProgress;
-      ctx.save();
-      ctx.translate(250, 620);
-
-      // Tallo verde
-      ctx.strokeStyle = "#22c55e";
-      ctx.lineWidth = 10;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.quadraticCurveTo(sway * 16 * stemProgress, (topY - 620) * 0.5, sway * 8 * stemProgress, topY - 620);
-      ctx.stroke();
-
-      // Hojas (aparecen cuando el tallo ya creció un poco)
-      const leafFactor = Math.max(0, Math.min(1, (stemProgress - 0.35) / 0.65));
-      if (leafFactor > 0) {
-        // Hoja izquierda
-        ctx.save();
-        ctx.translate(sway * 5, -150);
-        ctx.scale(leafFactor, leafFactor);
-        ctx.fillStyle = "#16a34a";
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.quadraticCurveTo(-85, -45, -100, 25);
-        ctx.quadraticCurveTo(-45, 45, 0, 0);
-        ctx.fill();
-        ctx.restore();
-
-        // Hoja derecha
-        ctx.save();
-        ctx.translate(sway * 6, -210);
-        ctx.scale(leafFactor, leafFactor);
-        ctx.fillStyle = "#15803d";
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.quadraticCurveTo(88, -45, 102, 25);
-        ctx.quadraticCurveTo(45, 45, 0, 0);
-        ctx.fill();
-        ctx.restore();
+    // Tallo verde
+    for (let i = 0; i < 45; i++) {
+      const t = i / 44;
+      const y = -18 + t * 260;
+      const x = Math.sin(t * Math.PI) * 14;
+      for (let dx = -5; dx <= 5; dx += 5) {
+        points.push({ x: x + dx, y, z: 0, type: "stem", c: "|" });
       }
-
-      ctx.restore();
     }
 
-    function drawSunflower(progress, sway) {
-      const cx = 250 + sway * 8;
-      const cy = 260;
-      const petalCount = 18;
-      const openFactor = Math.max(0, Math.min(1, (progress - 35) / 55));
-      if (openFactor <= 0) return;
-
-      // Resplandor suave detrás de la flor
-      const glow = ctx.createRadialGradient(cx, cy, 20, cx, cy, 95 * openFactor);
-      glow.addColorStop(0, "rgba(250, 204, 21, 0.25)");
-      glow.addColorStop(1, "rgba(250, 204, 21, 0)");
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 95 * openFactor, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Pétalos amarillos
-      for (let i = 0; i < petalCount; i++) {
-        const angle = (i * Math.PI * 2) / petalCount + sway * 0.04;
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(angle);
-
-        const len = (62 + Math.sin(t * 0.05 + i) * 3) * openFactor;
-        const width = 19 * openFactor;
-
-        ctx.fillStyle = i % 2 === 0 ? "#facc15" : "#eab308";
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.quadraticCurveTo(width, -len * 0.55, 0, -len);
-        ctx.quadraticCurveTo(-width, -len * 0.55, 0, 0);
-        ctx.fill();
-        ctx.restore();
+    // Hojas verdes (izquierda y derecha)
+    function addLeaf(side, oy) {
+      for (let t = 0; t < 1; t += 0.07) {
+        const len = t * 95;
+        const width = Math.sin(t * Math.PI) * 28;
+        for (let w = -width; w <= width; w += 8) {
+          points.push({
+            x: side * len,
+            y: oy + w * 0.55 - t * 24,
+            z: Math.sin(t * Math.PI) * 10,
+            type: "leaf",
+            c: "*"
+          });
+        }
       }
-
-      // Centro del girasol
-      ctx.fillStyle = "#451a03";
-      ctx.beginPath();
-      ctx.arc(cx, cy, 34 * openFactor, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = "#78350f";
-      ctx.beginPath();
-      ctx.arc(cx, cy, 25 * openFactor, 0, Math.PI * 2);
-      ctx.fill();
     }
+    addLeaf(-1, 130);
+    addLeaf(1, 95);
 
-    function drawText(progress) {
-      const alpha = Math.max(0, Math.min(1, (progress - 75) / 45));
-      if (alpha <= 0) return;
+    // Efecto máquina de escribir para "Nat" y "love you"
+    const nameStr = "Nat";
+    const subStr = "love you";
+    let charIdx = 0;
+    const nameEl = document.getElementById("nameText");
+    const subEl = document.getElementById("subText");
 
-      const floatY = Math.sin(t * 0.04) * 4;
+    function typeWriter() {
+      if (charIdx <= nameStr.length) {
+        nameEl.textContent = nameStr.slice(0, charIdx);
+      } else if (charIdx <= nameStr.length + subStr.length) {
+        subEl.textContent = subStr.slice(0, charIdx - nameStr.length);
+      }
+      charIdx++;
+      if (charIdx <= nameStr.length + subStr.length + 1) {
+        setTimeout(typeWriter, 180);
+      }
+    }
+    typeWriter();
 
-      ctx.save();
-      ctx.globalAlpha = alpha;
+    let t = 0;
+    function render() {
+      ctx.fillStyle = "#050508";
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.font = "bold 12px 'Courier New', monospace";
       ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
 
-      ctx.fillStyle = "#fef08a";
-      ctx.font = "700 42px system-ui, sans-serif";
-      ctx.fillText("Nat", 250, 95 + floatY);
+      // Dibujar estrellas
+      for (const s of stars) {
+        s.y -= s.speed;
+        if (s.y < 0) s.y = H;
+        ctx.fillStyle = `rgba(255,255,255,${s.alpha})`;
+        ctx.fillText(s.char, s.x, s.y);
+      }
 
-      ctx.fillStyle = "#fde047";
-      ctx.font = "500 24px system-ui, sans-serif";
-      ctx.fillText("love you", 250, 130 + floatY);
+      // Rotación suave 3D y efecto de abrirse
+      const rotY = Math.sin(t * 0.015) * 0.55;
+      const open = Math.min(1, t / 75);
+      const cosY = Math.cos(rotY);
+      const sinY = Math.sin(rotY);
 
-      ctx.restore();
-    }
+      const projected = points.map(p => {
+        const px = p.x * open;
+        const py = p.y * (p.type === "stem" ? 1 : open);
+        const pz = p.z * open;
 
-    function animate() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const rx = px * cosY + pz * sinY;
+        const rz = -px * sinY + pz * cosY;
+        const scale = 380 / (380 + rz);
+
+        return {
+          sx: W / 2 + rx * scale,
+          sy: H / 2 + py * scale,
+          z: rz,
+          type: p.type,
+          c: p.c
+        };
+      });
+
+      // Ordenar por profundidad (z-buffer simple)
+      projected.sort((a, b) => a.z - b.z);
+
+      for (const p of projected) {
+        if (p.type === "petal1") ctx.fillStyle = "#facc15";
+        else if (p.type === "petal2") ctx.fillStyle = "#eab308";
+        else if (p.type === "center") ctx.fillStyle = "#92400e";
+        else if (p.type === "stem") ctx.fillStyle = "#22c55e";
+        else ctx.fillStyle = "#16a34a";
+
+        ctx.fillText(p.c, p.sx, p.sy);
+      }
+
       t++;
-
-      const sway = Math.sin(t * 0.03);
-      const stemProgress = Math.min(1, t / 40);
-
-      drawParticles();
-      drawStemAndLeaves(sway, stemProgress);
-      drawSunflower(t, sway);
-      drawText(t);
-
-      requestAnimationFrame(animate);
+      requestAnimationFrame(render);
     }
 
-    animate();
+    render();
   </script>
 </body>
 </html>
