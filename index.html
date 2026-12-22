@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ramo Gigante de Flores - Nat</title>
+  <title>Nat - love you</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -17,13 +17,69 @@
       font-family: "Courier New", Courier, monospace;
       color: #fde047;
     }
+
+    /* Pantalla de inicio con botón de estrella */
+    #intro {
+      position: fixed;
+      inset: 0;
+      background: #050508;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      transition: opacity 0.8s ease, visibility 0.8s ease;
+    }
+    #intro.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    #starBtn {
+      background: transparent;
+      border: 2px solid #fde047;
+      color: #fde047;
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      font-size: 46px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 25px rgba(250, 204, 21, 0.35);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+      animation: pulseStar 2s infinite ease-in-out;
+    }
+    #starBtn:hover {
+      transform: scale(1.1);
+      background: rgba(250, 204, 21, 0.12);
+      box-shadow: 0 0 38px rgba(250, 204, 21, 0.65);
+    }
+    @keyframes pulseStar {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    /* Escena principal (oculta al inicio) */
+    #mainScene {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 1s ease;
+    }
+    #mainScene.visible {
+      opacity: 1;
+    }
     canvas {
       max-width: 100vw;
-      max-height: 82vh;
+      max-height: 76vh;
       display: block;
     }
     .msg {
-      margin-top: 6px;
+      margin-top: 4px;
       text-align: center;
       padding: 0 16px;
       letter-spacing: 2px;
@@ -39,16 +95,135 @@
       color: #facc15;
       margin-top: 4px;
     }
+
+    /* Mini barrita de volumen estilo Spotify */
+    .mini-player {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(18, 18, 22, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(8px);
+      border-radius: 999px;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #f8fafc;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      z-index: 10;
+    }
+    .song-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+      flex-shrink: 0;
+    }
+    .song-title {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      letter-spacing: 0.3px;
+      color: #e2e8f0;
+    }
+    .vol-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    #muteBtn {
+      background: none;
+      border: none;
+      color: #cbd5e1;
+      font-size: 14px;
+      cursor: pointer;
+      padding: 2px;
+      line-height: 1;
+    }
+    #volumeSlider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 72px;
+      height: 4px;
+      background: #475569;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+    #volumeSlider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #f8fafc;
+      cursor: pointer;
+    }
+    #volumeSlider::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border: none;
+      border-radius: 50%;
+      background: #f8fafc;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
-  <canvas id="c"></canvas>
-  <div class="msg">
-    <div class="name" id="nameText"></div>
-    <div class="sub" id="subText"></div>
+  <!-- Audio -->
+  <audio id="bgMusic" src="Mymoon.m4a" loop preload="auto"></audio>
+
+  <!-- Botón de estrella al inicio -->
+  <div id="intro">
+    <button id="starBtn" aria-label="Abrir">★</button>
+  </div>
+
+  <!-- Escena del ramo -->
+  <div id="mainScene">
+    <canvas id="c"></canvas>
+    <div class="msg">
+      <div class="name" id="nameText"></div>
+      <div class="sub" id="subText"></div>
+    </div>
+
+    <!-- Barrita estilo Spotify -->
+    <div class="mini-player">
+      <span class="song-dot"></span>
+      <span class="song-title">My moon, my girl</span>
+      <div class="vol-wrap">
+        <button id="muteBtn" aria-label="Silenciar">🔊</button>
+        <input id="volumeSlider" type="range" min="0" max="1" step="0.01" value="0.7" />
+      </div>
+    </div>
   </div>
 
   <script>
+    const audio = document.getElementById("bgMusic");
+    const intro = document.getElementById("intro");
+    const starBtn = document.getElementById("starBtn");
+    const mainScene = document.getElementById("mainScene");
+    const volumeSlider = document.getElementById("volumeSlider");
+    const muteBtn = document.getElementById("muteBtn");
+
+    audio.volume = parseFloat(volumeSlider.value);
+
+    // Control de volumen
+    volumeSlider.addEventListener("input", () => {
+      audio.volume = parseFloat(volumeSlider.value);
+      audio.muted = audio.volume === 0;
+      muteBtn.textContent = audio.muted ? "🔇" : "🔊";
+    });
+
+    muteBtn.addEventListener("click", () => {
+      audio.muted = !audio.muted;
+      muteBtn.textContent = audio.muted ? "🔇" : "🔊";
+    });
+
+    // --- Animación del ramo ASCII 3D ---
     const canvas = document.getElementById("c");
     const ctx = canvas.getContext("2d");
 
@@ -56,7 +231,6 @@
     canvas.width = W;
     canvas.height = H;
 
-    // Estrellas flotando en el fondo
     const stars = Array.from({ length: 95 }, () => ({
       x: Math.random() * W,
       y: Math.random() * H,
@@ -68,7 +242,6 @@
     const points = [];
     const chars = "@#%*+=:-.";
 
-    // Helper para rotar localmente cada flor
     function createLocalPusher(cx, cy, cz, scale, tiltX, tiltY) {
       const cosX = Math.cos(tiltX), sinX = Math.sin(tiltX);
       const cosY = Math.cos(tiltY), sinY = Math.sin(tiltY);
@@ -82,262 +255,3 @@
         points.push({
           x: cx + x2 * scale,
           y: cy + y1 * scale,
-          z: cz + z2 * scale,
-          color,
-          c,
-          kind: "flower"
-        });
-      };
-    }
-
-    // 1. GIRASOL
-    function addSunflower(cx, cy, cz, scale, tiltX, tiltY) {
-      const push = createLocalPusher(cx, cy, cz, scale, tiltX, tiltY);
-      for (let i = 0; i < 85; i++) {
-        const r = Math.sqrt(i / 85) * 26;
-        const a = i * 2.39996;
-        push(Math.cos(a) * r, Math.sin(a) * r, (1 - r / 30) * 9, "#92400e", chars[i % 4]);
-      }
-      const petalCount = 13;
-      for (let p = 0; p < petalCount; p++) {
-        const baseAngle = (p / petalCount) * Math.PI * 2;
-        for (let t = 0; t < 1; t += 0.16) {
-          const len = 26 + t * 52;
-          const spread = Math.sin(t * Math.PI) * 9;
-          for (let s = -1; s <= 1; s += 1) {
-            const a = baseAngle + (s * spread) / len;
-            push(
-              Math.cos(a) * len,
-              Math.sin(a) * len,
-              Math.sin(t * Math.PI) * 7 + (p % 2 === 0 ? 3 : -3),
-              p % 2 === 0 ? "#facc15" : "#eab308",
-              chars[Math.floor((1 - t) * 4)]
-            );
-          }
-        }
-      }
-    }
-
-    // 2. ROSA (espiral densa en capas)
-    function addRose(cx, cy, cz, scale, tiltX, tiltY, mainColor, darkColor) {
-      const push = createLocalPusher(cx, cy, cz, scale, tiltX, tiltY);
-      for (let i = 0; i < 140; i++) {
-        const t = i / 140;
-        const angle = t * Math.PI * 10;
-        const r = 4 + t * 34;
-        const wave = Math.sin(angle * 3) * (3 + t * 5);
-        const z = (1 - t) * 22 + Math.cos(angle * 2) * 3;
-        push(
-          Math.cos(angle) * (r + wave),
-          Math.sin(angle) * (r + wave),
-          z,
-          t < 0.45 ? darkColor : mainColor,
-          t < 0.35 ? "@" : (t < 0.7 ? "#" : "*")
-        );
-      }
-    }
-
-    // 3. TULIPÁN (copa ovalada de pétalos cerrados arriba)
-    function addTulip(cx, cy, cz, scale, tiltX, tiltY, color1, color2) {
-      const push = createLocalPusher(cx, cy, cz, scale, tiltX, tiltY);
-      for (let p = 0; p < 5; p++) {
-        const offsetAngle = (p / 5) * Math.PI * 2;
-        for (let h = 0; h < 1; h += 0.1) {
-          // Forma de copa: ancha al medio y ligeramente cerrada arriba
-          const radius = Math.sin(h * Math.PI * 0.85) * 26;
-          const y = 24 - h * 58;
-          for (let w = -0.5; w <= 0.5; w += 0.33) {
-            const a = offsetAngle + w * 0.9;
-            push(
-              Math.cos(a) * radius,
-              y,
-              Math.sin(a) * radius,
-              p % 2 === 0 ? color1 : color2,
-              h > 0.7 ? "*" : (h > 0.35 ? "#" : "@")
-            );
-          }
-        }
-      }
-    }
-
-    // TALLOS desde cada flor hacia el nudo central
-    function addStem(startX, startY, startZ) {
-      const knotX = 0, knotY = 190, knotZ = 0;
-      const steps = 32;
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps;
-        points.push({
-          x: startX + (knotX - startX) * t + Math.sin(t * Math.PI) * (startX * 0.06),
-          y: startY + (knotY - startY) * t,
-          z: startZ + (knotZ - startZ) * t,
-          color: "#22c55e",
-          c: "|",
-          kind: "stem"
-        });
-      }
-      // Tallos saliendo debajo del moño
-      for (let i = 1; i <= 14; i++) {
-        const t = i / 14;
-        points.push({
-          x: knotX - startX * 0.25 * t,
-          y: knotY + 80 * t,
-          z: knotZ - startZ * 0.22 * t,
-          color: "#16a34a",
-          c: "/",
-          kind: "stem"
-        });
-      }
-    }
-
-    // HOJAS verdes grandes alrededor
-    function addLeaf(ox, oy, oz, side, angle) {
-      const ca = Math.cos(angle), sa = Math.sin(angle);
-      for (let t = 0; t < 1; t += 0.1) {
-        const len = t * 95;
-        const width = Math.sin(t * Math.PI) * 26;
-        for (let w = -width; w <= width; w += 10) {
-          const lx = side * len;
-          const ly = w * 0.55;
-          points.push({
-            x: ox + lx * ca - ly * sa,
-            y: oy + lx * sa + ly * ca,
-            z: oz + Math.sin(t * Math.PI) * 10,
-            color: t > 0.5 ? "#22c55e" : "#15803d",
-            c: "*",
-            kind: "leaf"
-          });
-        }
-      }
-    }
-
-    // --- RAMO GIGANTE (18 FLORES: Girasoles, Rosas y Tulipanes) ---
-    const bouquet = [
-      // Girasoles (amarillos)
-      { type: "sunflower", x: 0,    y: -175, z: 15,  s: 0.98, tx: -0.15, ty: 0 },
-      { type: "sunflower", x: -135, y: -125, z: 5,   s: 0.88, tx: -0.1,  ty: -0.35 },
-      { type: "sunflower", x: 135,  y: -125, z: 5,   s: 0.88, tx: -0.1,  ty: 0.35 },
-      { type: "sunflower", x: -75,  y: -35,  z: 55,  s: 0.82, tx: 0.1,   ty: -0.15 },
-      { type: "sunflower", x: 75,   y: -35,  z: 55,  s: 0.82, tx: 0.1,   ty: 0.15 },
-
-      // Rosas (rojas y rosadas intensas)
-      { type: "rose", x: -65,  y: -145, z: 35,  s: 0.95, tx: 0.1,  ty: -0.1, c1: "#f43f5e", c2: "#9f1239" },
-      { type: "rose", x: 65,   y: -145, z: 35,  s: 0.95, tx: 0.1,  ty: 0.1,  c1: "#fb7185", c2: "#be123c" },
-      { type: "rose", x: 0,    y: -80,  z: 70,  s: 1.05, tx: 0.15, ty: 0,    c1: "#e11d48", c2: "#881337" },
-      { type: "rose", x: -165, y: -55,  z: 20,  s: 0.9,  tx: 0.05, ty: -0.4, c1: "#fb7185", c2: "#be123c" },
-      { type: "rose", x: 165,  y: -55,  z: 20,  s: 0.9,  tx: 0.05, ty: 0.4,  c1: "#f43f5e", c2: "#9f1239" },
-      { type: "rose", x: -125, y: 15,   z: 45,  s: 0.88, tx: 0.18, ty: -0.2, c1: "#e11d48", c2: "#881337" },
-      { type: "rose", x: 125,  y: 15,   z: 45,  s: 0.88, tx: 0.18, ty: 0.2,  c1: "#f472b6", c2: "#be185d" },
-
-      // Tulipanes (morados, rosas, naranjas y amarillos)
-      { type: "tulip", x: -195, y: -125, z: -15, s: 0.95, tx: 0.1, ty: -0.4, c1: "#c084fc", c2: "#a855f7" },
-      { type: "tulip", x: 195,  y: -125, z: -15, s: 0.95, tx: 0.1, ty: 0.4,  c1: "#f472b6", c2: "#ec4899" },
-      { type: "tulip", x: -215, y: -10,  z: -20, s: 0.92, tx: 0.1, ty: -0.5, c1: "#fb923c", c2: "#f97316" },
-      { type: "tulip", x: 215,  y: -10,  z: -20, s: 0.92, tx: 0.1, ty: 0.5,  c1: "#c084fc", c2: "#9333ea" },
-      { type: "tulip", x: -45,  y: -215, z: -20, s: 0.9,  tx: 0.05,ty: -0.1, c1: "#f472b6", c2: "#db2777" },
-      { type: "tulip", x: 45,   y: -215, z: -20, s: 0.9,  tx: 0.05,ty: 0.1,  c1: "#fb923c", c2: "#ea580c" }
-    ];
-
-    for (const f of bouquet) {
-      addStem(f.x, f.y + 18, f.z);
-      if (f.type === "sunflower") addSunflower(f.x, f.y, f.z, f.s, f.tx, f.ty);
-      else if (f.type === "rose") addRose(f.x, f.y, f.z, f.s, f.tx, f.ty, f.c1, f.c2);
-      else if (f.type === "tulip") addTulip(f.x, f.y, f.z, f.s, f.tx, f.ty, f.c1, f.c2);
-    }
-
-    // Hojas verdes para rellenar el ramo
-    addLeaf(-65, 80, 20, -1, 0.35);
-    addLeaf(65, 80, 20, 1, -0.35);
-    addLeaf(-40, 125, 35, -1, 0.6);
-    addLeaf(40, 125, 35, 1, -0.6);
-    addLeaf(-120, 35, -10, -1, 0.15);
-    addLeaf(120, 35, -10, 1, -0.15);
-    addLeaf(-155, -20, -25, -1, -0.15);
-    addLeaf(155, -20, -25, 1, 0.15);
-
-    // Moño / listón grande amarrando el ramo
-    for (let x = -42; x <= 42; x += 6) {
-      for (let y = -10; y <= 10; y += 6) {
-        points.push({ x, y: 188 + y, z: 24, color: "#f43f5e", c: "#", kind: "ribbon" });
-      }
-    }
-    for (let a = 0; a < Math.PI * 2; a += 0.32) {
-      points.push({ x: -46 + Math.cos(a) * 24, y: 188 + Math.sin(a) * 16, z: 28, color: "#fb7185", c: "@", kind: "ribbon" });
-      points.push({ x: 46 + Math.cos(a) * 24,  y: 188 + Math.sin(a) * 16, z: 28, color: "#fb7185", c: "@", kind: "ribbon" });
-    }
-
-    // Efecto máquina de escribir para "Nat" y "love you"
-    const nameStr = "Nat";
-    const subStr = "love you";
-    let charIdx = 0;
-    const nameEl = document.getElementById("nameText");
-    const subEl = document.getElementById("subText");
-
-    function typeWriter() {
-      if (charIdx <= nameStr.length) {
-        nameEl.textContent = nameStr.slice(0, charIdx);
-      } else if (charIdx <= nameStr.length + subStr.length) {
-        subEl.textContent = subStr.slice(0, charIdx - nameStr.length);
-      }
-      charIdx++;
-      if (charIdx <= nameStr.length + subStr.length + 1) {
-        setTimeout(typeWriter, 180);
-      }
-    }
-    typeWriter();
-
-    let t = 0;
-    function render() {
-      ctx.fillStyle = "#050508";
-      ctx.fillRect(0, 0, W, H);
-
-      ctx.font = "bold 10px 'Courier New', monospace";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-
-      // Estrellas de fondo
-      for (const s of stars) {
-        s.y -= s.speed;
-        if (s.y < 0) s.y = H;
-        ctx.fillStyle = `rgba(255,255,255,${s.alpha})`;
-        ctx.fillText(s.char, s.x, s.y);
-      }
-
-      // Rotación suave 3D y apertura inicial
-      const rotY = Math.sin(t * 0.012) * 0.4;
-      const open = Math.min(1, t / 85);
-      const cosY = Math.cos(rotY);
-      const sinY = Math.sin(rotY);
-
-      const projected = points.map(p => {
-        const px = p.x * open;
-        const py = p.y * (p.kind === "stem" || p.kind === "ribbon" ? 1 : open);
-        const pz = p.z * open;
-
-        const rx = px * cosY + pz * sinY;
-        const rz = -px * sinY + pz * cosY;
-        const scale = 560 / (560 + rz);
-
-        return {
-          sx: W / 2 + rx * scale,
-          sy: H / 2 + (py + 35) * scale,
-          z: rz,
-          color: p.color,
-          c: p.c
-        };
-      });
-
-      projected.sort((a, b) => a.z - b.z);
-
-      for (const p of projected) {
-        ctx.fillStyle = p.color;
-        ctx.fillText(p.c, p.sx, p.sy);
-      }
-
-      t++;
-      requestAnimationFrame(render);
-    }
-
-    render();
-  </script>
-</body>
-</html>
