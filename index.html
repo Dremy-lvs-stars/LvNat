@@ -179,19 +179,18 @@
     audio.volume = 0.7;
     audio.addEventListener("ended", function() { cambiarCancion(1); });
 
-    // --- Ramo ASCII 3D con rotación continua en 360° y rejilla de caracteres ---
     const canvas = document.getElementById("c");
     const ctx = canvas.getContext("2d");
     const W = 920, H = 680;
     canvas.width = W;
     canvas.height = H;
 
-    const bgParticles = Array.from({ length: 140 }, () => ({
+    const bgParticles = Array.from({ length: 130 }, () => ({
       x: Math.random() * W,
       y: Math.random() * H,
-      c: Math.random() > 0.78 ? "+" : (Math.random() > 0.45 ? "*" : "."),
-      speed: 0.2 + Math.random() * 0.4,
-      alpha: 0.22 + Math.random() * 0.5
+      c: Math.random() > 0.75 ? "+" : (Math.random() > 0.45 ? "*" : "."),
+      speed: 0.2 + Math.random() * 0.35,
+      alpha: 0.22 + Math.random() * 0.45
     }));
 
     const points3D = [];
@@ -201,185 +200,73 @@
       points3D.push({ x, y, z, color, weight });
     }
 
-    // Girasol volumétrico en 3D
-    function buildSunflower3D(cx, cy, cz, scale, pitch, yaw) {
-      const cp = Math.cos(pitch), sp = Math.sin(pitch);
-      const cyw = Math.cos(yaw), syw = Math.sin(yaw);
-
-      function addLoc(lx, ly, lz, col, w) {
-        const y1 = ly * cp - lz * sp;
-        const z1 = ly * sp + lz * cp;
-        const x2 = lx * cyw + z1 * syw;
-        const z2 = -lx * syw + z1 * cyw;
-        push3D(cx + x2 * scale, cy + y1 * scale, cz + z2 * scale, col, w);
-      }
-
-      // Centro abombado
-      for (let i = 0; i < 120; i++) {
-        const r = Math.sqrt(i / 120) * 24;
+    function addFlowerCluster(cx, cy, cz, scale, petals, cOuter, cInner, cCenter) {
+      for (let i = 0; i < 65; i++) {
+        const r = Math.sqrt(i / 65) * 14 * scale;
         const a = i * 2.39996;
-        const dome = Math.sqrt(Math.max(0, 1 - (r * r) / (25 * 25))) * 12;
-        addLoc(Math.cos(a) * r, Math.sin(a) * r, dome, i % 3 === 0 ? "#b45309" : "#78350f", 0.75);
+        push3D(cx + Math.cos(a) * r, cy + Math.sin(a) * r, cz + 6 * scale, cCenter, 0.85);
       }
-
-      // Pétalos en doble capa con curvatura 3D
-      const petals = 16;
       for (let p = 0; p < petals; p++) {
         const ang = (p / petals) * Math.PI * 2;
-        const perp = ang + Math.PI / 2;
-        const layerOffset = p % 2 === 0 ? 4 : -4;
-        for (let k = 0; k <= 1; k += 0.12) {
-          const len = 22 + k * 52;
-          const halfW = Math.sin(k * Math.PI) * 9.5;
-          for (let s = -1; s <= 1; s += 0.4) {
-            const lx = Math.cos(ang) * len + Math.cos(perp) * s * halfW;
-            const ly = Math.sin(ang) * len + Math.sin(perp) * s * halfW;
-            const lz = Math.sin(k * Math.PI) * 11 + layerOffset;
-            const col = p % 2 === 0 ? "#fde047" : "#facc15";
-            addLoc(lx, ly, lz, col, 0.55 + k * 0.4);
-          }
-        }
-      }
-    }
-
-    // Rosa en espiral 3D
-    function buildRose3D(cx, cy, cz, scale, pitch, yaw, cBright, cMid, cDark) {
-      const cp = Math.cos(pitch), sp = Math.sin(pitch);
-      const cyw = Math.cos(yaw), syw = Math.sin(yaw);
-
-      function addLoc(lx, ly, lz, col, w) {
-        const y1 = ly * cp - lz * sp;
-        const z1 = ly * sp + lz * cp;
-        const x2 = lx * cyw + z1 * syw;
-        const z2 = -lx * syw + z1 * cyw;
-        push3D(cx + x2 * scale, cy + y1 * scale, cz + z2 * scale, col, w);
-      }
-
-      for (let i = 0; i < 200; i++) {
-        const k = i / 200;
-        const ang = k * Math.PI * 12;
-        const rad = 3 + k * 34;
-        const ripple = Math.sin(ang * 3) * (3 + k * 5);
-        const z = (1 - k) * 24 + Math.cos(ang * 2) * 4;
-        const col = k < 0.35 ? cDark : (k < 0.72 ? cMid : cBright);
-        addLoc(Math.cos(ang) * (rad + ripple), Math.sin(ang) * (rad + ripple), z, col, 0.45 + k * 0.5);
-      }
-    }
-
-    // Tulipán 3D con pétalos envolventes
-    function buildTulip3D(cx, cy, cz, scale, pitch, yaw, cLight, cDeep) {
-      const cp = Math.cos(pitch), sp = Math.sin(pitch);
-      const cyw = Math.cos(yaw), syw = Math.sin(yaw);
-
-      function addLoc(lx, ly, lz, col, w) {
-        const y1 = ly * cp - lz * sp;
-        const z1 = ly * sp + lz * cp;
-        const x2 = lx * cyw + z1 * syw;
-        const z2 = -lx * syw + z1 * cyw;
-        push3D(cx + x2 * scale, cy + y1 * scale, cz + z2 * scale, col, w);
-      }
-
-      for (let p = 0; p < 6; p++) {
-        const baseA = (p / 6) * Math.PI * 2;
-        for (let h = 0; h <= 1; h += 0.1) {
-          const r = Math.sin(h * Math.PI * 0.88) * 24;
-          const y = 20 - h * 54;
-          for (let w = -0.6; w <= 0.6; w += 0.3) {
-            const a = baseA + w * 0.85;
-            addLoc(Math.cos(a) * r, y, Math.sin(a) * r, p % 2 === 0 ? cLight : cDeep, 0.5 + h * 0.45);
-          }
-        }
-      }
-    }
-
-    // Tallos que bajan hacia el amarre inferior del ramo
-    function buildStem3D(sx, sy, sz) {
-      const tieX = 0, tieY = 175, tieZ = 0;
-      for (let i = 0; i <= 34; i++) {
-        const k = i / 34;
-        const x = sx + (tieX - sx) * k + Math.sin(k * Math.PI) * (sx * 0.08);
-        const y = sy + (tieY - sy) * k;
-        const z = sz + (tieZ - sz) * k;
-        push3D(x, y, z, k > 0.5 ? "#22c55e" : "#4ade80", 0.55);
-      }
-      // Punta inferior del ramo (cono de tallos)
-      for (let i = 1; i <= 16; i++) {
-        const k = i / 16;
-        push3D(sx * 0.12 * (1 - k), tieY + k * 85, sz * 0.12 * (1 - k), "#16a34a", 0.65);
-      }
-    }
-
-    // Hojas verdes en 3D
-    function buildLeaf3D(ox, oy, oz, side, angle) {
-      const ca = Math.cos(angle), sa = Math.sin(angle);
-      for (let k = 0; k <= 1; k += 0.1) {
-        const len = k * 90;
-        const width = Math.sin(k * Math.PI) * 22;
-        for (let w = -width; w <= width; w += 9) {
-          const lx = side * len;
-          const ly = w * 0.5;
+        for (let k = 0.2; k <= 1; k += 0.16) {
+          const rad = (12 + k * 28) * scale;
+          const zOff = Math.sin(k * Math.PI) * 9 * scale;
           push3D(
-            ox + lx * ca - ly * sa,
-            oy + lx * sa + ly * ca,
-            oz + Math.sin(k * Math.PI) * 14,
-            Math.abs(w) < width * 0.25 ? "#86efac" : "#22c55e",
-            0.55
+            cx + Math.cos(ang) * rad,
+            cy + Math.sin(ang) * rad,
+            cz + zOff,
+            k > 0.6 ? cOuter : cInner,
+            0.55 + k * 0.4
           );
         }
       }
     }
 
-    // Muchas flores repartidas en 360° alrededor del ramo
-    const bouquet3D = [
-      // Centro y anillo superior
-      { type: "sunflower", x: 0,    y: -165, z: 10,   s: 1.0,  p: -0.2, yw: 0.0 },
-      { type: "sunflower", x: 95,   y: -135, z: 75,   s: 0.9,  p: -0.1, yw: 0.6 },
-      { type: "sunflower", x: -95,  y: -135, z: -75,  s: 0.9,  p: -0.1, yw: -0.6 },
-      { type: "rose",      x: 0,    y: -125, z: 95,   s: 0.95, p: 0.1,  yw: 0.0,  c1: "#fda4af", c2: "#fb7185", c3: "#9f1239" },
-      { type: "rose",      x: 0,    y: -125, z: -95,  s: 0.95, p: 0.1,  yw: 3.14, c1: "#fb7185", c2: "#f43f5e", c3: "#881337" },
-      { type: "tulip",     x: 130,  y: -150, z: -45,  s: 0.92, p: 0.05, yw: 1.1,  c1: "#ddd6fe", c2: "#8b5cf6" },
-      { type: "tulip",     x: -130, y: -150, z: 45,   s: 0.92, p: 0.05, yw: -1.1, c1: "#fed7aa", c2: "#f97316" },
-
-      // Anillo medio en 360°
-      { type: "rose",      x: 125,  y: -65,  z: 55,   s: 0.92, p: 0.12, yw: 0.8,  c1: "#fbcfe8", c2: "#f472b6", c3: "#9d174d" },
-      { type: "rose",      x: -125, y: -65,  z: 55,   s: 0.92, p: 0.12, yw: -0.8, c1: "#fda4af", c2: "#e11d48", c3: "#881337" },
-      { type: "rose",      x: 125,  y: -65,  z: -55,  s: 0.92, p: 0.12, yw: 2.3,  c1: "#fda4af", c2: "#fb7185", c3: "#9f1239" },
-      { type: "rose",      x: -125, y: -65,  z: -55,  s: 0.92, p: 0.12, yw: -2.3, c1: "#fbcfe8", c2: "#f472b6", c3: "#9d174d" },
-      { type: "sunflower", x: 0,    y: -55,  z: 110,  s: 0.9,  p: 0.15, yw: 0.0 },
-      { type: "sunflower", x: 0,    y: -55,  z: -110, s: 0.9,  p: 0.15, yw: 3.14 },
-      { type: "tulip",     x: 165,  y: -45,  z: 0,    s: 0.88, p: 0.1,  yw: 1.57, c1: "#fed7aa", c2: "#ea580c" },
-      { type: "tulip",     x: -165, y: -45,  z: 0,    s: 0.88, p: 0.1,  yw: -1.57,c1: "#ddd6fe", c2: "#7c3aed" },
-
-      // Anillo inferior de flores
-      { type: "rose",      x: 65,   y: 15,   z: 75,   s: 0.84, p: 0.2,  yw: 0.5,  c1: "#fda4af", c2: "#fb7185", c3: "#be123c" },
-      { type: "rose",      x: -65,  y: 15,   z: 75,   s: 0.84, p: 0.2,  yw: -0.5, c1: "#fbcfe8", c2: "#f472b6", c3: "#be185d" },
-      { type: "tulip",     x: 0,    y: 10,   z: -85,  s: 0.85, p: 0.2,  yw: 3.14, c1: "#ddd6fe", c2: "#8b5cf6" },
-      { type: "sunflower", x: 85,   y: 5,    z: -60,  s: 0.82, p: 0.18, yw: 2.2 },
-      { type: "sunflower", x: -85,  y: 5,    z: -60,  s: 0.82, p: 0.18, yw: -2.2 }
+    // Flores variadas repartidas en 360°
+    const specs = [
+      { x: 0,    y: -155, z: 0,    s: 1.05, p: 14, out: "#fde047", inn: "#facc15", cen: "#78350f" },
+      { x: 95,   y: -120, z: 75,   s: 0.95, p: 10, out: "#fda4af", inn: "#fb7185", cen: "#9f1239" },
+      { x: -95,  y: -120, z: -75,  s: 0.95, p: 10, out: "#ddd6fe", inn: "#a78bfa", cen: "#5b21b6" },
+      { x: 0,    y: -115, z: 95,   s: 0.95, p: 8,  out: "#f8fafc", inn: "#e2e8f0", cen: "#eab308" },
+      { x: 0,    y: -115, z: -95,  s: 0.95, p: 12, out: "#fed7aa", inn: "#fb923c", cen: "#9a3412" },
+      { x: 135,  y: -55,  z: 45,   s: 0.9,  p: 10, out: "#fbcfe8", inn: "#f472b6", cen: "#9d174d" },
+      { x: -135, y: -55,  z: 45,   s: 0.9,  p: 12, out: "#fde047", inn: "#eab308", cen: "#713f12" },
+      { x: 135,  y: -55,  z: -45,  s: 0.9,  p: 8,  out: "#bae6fd", inn: "#38bdf8", cen: "#075985" },
+      { x: -135, y: -55,  z: -45,  s: 0.9,  p: 10, out: "#fda4af", inn: "#f43f5e", cen: "#881337" },
+      { x: 65,   y: 10,   z: 75,   s: 0.85, p: 8,  out: "#f8fafc", inn: "#cbd5e1", cen: "#f59e0b" },
+      { x: -65,  y: 10,   z: 75,   s: 0.85, p: 10, out: "#ddd6fe", inn: "#8b5cf6", cen: "#4c1d95" },
+      { x: 0,    y: 5,    z: -85,  s: 0.85, p: 12, out: "#fed7aa", inn: "#f97316", cen: "#7c2d12" }
     ];
 
-    for (const f of bouquet3D) {
-      buildStem3D(f.x, f.y + 15, f.z);
-      if (f.type === "sunflower") buildSunflower3D(f.x, f.y, f.z, f.s, f.p, f.yw);
-      else if (f.type === "rose") buildRose3D(f.x, f.y, f.z, f.s, f.p, f.yw, f.c1, f.c2, f.c3);
-      else if (f.type === "tulip") buildTulip3D(f.x, f.y, f.z, f.s, f.p, f.yw, f.c1, f.c2);
+    for (const f of specs) {
+      addFlowerCluster(f.x, f.y, f.z, f.s, f.p, f.out, f.inn, f.cen);
+      for (let k = 0; k <= 1; k += 0.06) {
+        const sx = f.x * (1 - k);
+        const sy = (f.y + 12) + (175 - (f.y + 12)) * k;
+        const sz = f.z * (1 - k);
+        push3D(sx, sy, sz, k > 0.6 ? "#15803d" : "#22c55e", 0.55);
+      }
     }
 
-    // Hojas alrededor en distintas orientaciones
-    buildLeaf3D(-85, 55, 45,  -1, 0.35);
-    buildLeaf3D(85,  55, 45,   1, -0.35);
-    buildLeaf3D(-85, 55, -45, -1, -0.35);
-    buildLeaf3D(85,  55, -45,  1, 0.35);
-    buildLeaf3D(-125, 10, 0,  -1, 0.15);
-    buildLeaf3D(125,  10, 0,   1, -0.15);
+    // Cono de tallos abajo
+    for (let i = 1; i <= 16; i++) {
+      const k = i / 16;
+      push3D(0, 175 + k * 85, 0, "#16a34a", 0.65);
+    }
 
-    // Listón / moño alrededor del amarre en 3D
-    for (let a = 0; a < Math.PI * 2; a += 0.14) {
-      const rx = Math.cos(a) * 34;
-      const rz = Math.sin(a) * 34;
-      for (let dy = -7; dy <= 7; dy += 4.5) {
-        push3D(rx, 175 + dy, rz, dy === 0 ? "#fecdd3" : "#fb7185", 0.85);
+    // Hojas verdes
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const rx = Math.cos(a) * 105;
+      const rz = Math.sin(a) * 105;
+      for (let t = 0; t <= 1; t += 0.15) {
+        push3D(rx * (0.4 + 0.6 * t), 45 - t * 28, rz * (0.4 + 0.6 * t), t > 0.5 ? "#86efac" : "#22c55e", 0.55);
       }
+    }
+
+    // Listón alrededor del amarre
+    for (let a = 0; a < Math.PI * 2; a += 0.15) {
+      push3D(Math.cos(a) * 32, 175, Math.sin(a) * 32, "#fb7185", 0.85);
     }
 
     const nameStr = "Nat";
@@ -395,7 +282,6 @@
       if (charIdx <= nameStr.length + subStr.length + 1) setTimeout(typeWriter, 180);
     }
 
-    // Rejilla ASCII para dar el estilo de caracteres densos como en la segunda foto
     const gridCols = 112;
     const gridRows = 56;
     const stepX = 7.4;
@@ -409,7 +295,6 @@
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
-      // Estrellas / partículas de fondo
       for (const p of bgParticles) {
         p.y -= p.speed;
         if (p.y < 0) p.y = H;
@@ -417,7 +302,6 @@
         ctx.fillText(p.c, p.x, p.y);
       }
 
-      // Rotación continua en 360°
       const rotY = t * 0.022;
       const cosY = Math.cos(rotY);
       const sinY = Math.sin(rotY);
