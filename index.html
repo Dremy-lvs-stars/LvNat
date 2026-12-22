@@ -179,94 +179,179 @@
     audio.volume = 0.7;
     audio.addEventListener("ended", function() { cambiarCancion(1); });
 
+    // --- Ramo ASCII 3D con sombras entre flores y giro 360° ---
     const canvas = document.getElementById("c");
     const ctx = canvas.getContext("2d");
-    const W = 920, H = 680;
+    const W = 940, H = 680;
     canvas.width = W;
     canvas.height = H;
 
-    const bgParticles = Array.from({ length: 130 }, () => ({
+    const bgDots = Array.from({ length: 150 }, () => ({
       x: Math.random() * W,
       y: Math.random() * H,
-      c: Math.random() > 0.75 ? "+" : (Math.random() > 0.45 ? "*" : "."),
-      speed: 0.2 + Math.random() * 0.35,
-      alpha: 0.22 + Math.random() * 0.45
+      c: Math.random() > 0.8 ? "+" : (Math.random() > 0.45 ? "*" : "."),
+      speed: 0.18 + Math.random() * 0.35,
+      alpha: 0.2 + Math.random() * 0.48
     }));
 
+    // Escala de sombra por color: [sombra oscura, tono medio, tono brillante]
     const points3D = [];
     const ramp = ".:-=+*#%@";
 
-    function push3D(x, y, z, color, weight) {
-      points3D.push({ x, y, z, color, weight });
+    function hexToRgb(hex) {
+      const n = parseInt(hex.slice(1), 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
     }
 
-    function addFlowerCluster(cx, cy, cz, scale, petals, cOuter, cInner, cCenter) {
-      for (let i = 0; i < 65; i++) {
-        const r = Math.sqrt(i / 65) * 14 * scale;
-        const a = i * 2.39996;
-        push3D(cx + Math.cos(a) * r, cy + Math.sin(a) * r, cz + 6 * scale, cCenter, 0.85);
+    function shadeRgb(rgb, factor) {
+      const r = Math.max(12, Math.min(255, Math.round(rgb[0] * factor)));
+      const g = Math.max(12, Math.min(255, Math.round(rgb[1] * factor)));
+      const b = Math.max(12, Math.min(255, Math.round(rgb[2] * factor)));
+      return `rgb(${r},${g},${b})`;
+    }
+
+    function push3D(x, y, z, hexColor, light) {
+      points3D.push({
+        x, y, z,
+        rgb: hexToRgb(hexColor),
+        light: Math.max(0.2, Math.min(1.0, light))
+      });
+    }
+
+    function addOrganicFlower(cx, cy, cz, radius, petals, hexOuter, hexInner, hexCenter, tiltX, tiltY) {
+      const cxRot = Math.cos(tiltX), sxRot = Math.sin(tiltX);
+      const cyRot = Math.cos(tiltY), syRot = Math.sin(tiltY);
+
+      function putLocal(lx, ly, lz, col, w) {
+        const y1 = ly * cxRot - lz * sxRot;
+        const z1 = ly * sxRot + lz * cxRot;
+        const x2 = lx * cyRot + z1 * syRot;
+        const z2 = -lx * syRot + z1 * cyRot;
+        push3D(cx + x2, cy + y1, cz + z2, col, w);
       }
+
+      // Centro de la flor con relieve
+      const coreR = radius * 0.34;
+      for (let i = 0; i < 65; i++) {
+        const r = Math.sqrt(i / 65) * coreR;
+        const a = i * 2.39996;
+        const zDome = Math.sqrt(Math.max(0, 1 - (r * r) / (coreR * coreR + 0.1))) * (radius * 0.25);
+        putLocal(Math.cos(a) * r, Math.sin(a) * r, zDome, hexCenter, 0.72);
+      }
+
+      // Pétalos orgánicos con ligera variación de largo y profundidad para generar sombras
       for (let p = 0; p < petals; p++) {
-        const ang = (p / petals) * Math.PI * 2;
-        for (let k = 0.2; k <= 1; k += 0.16) {
-          const rad = (12 + k * 28) * scale;
-          const zOff = Math.sin(k * Math.PI) * 9 * scale;
-          push3D(
-            cx + Math.cos(ang) * rad,
-            cy + Math.sin(ang) * rad,
-            cz + zOff,
-            k > 0.6 ? cOuter : cInner,
-            0.55 + k * 0.4
-          );
+        const baseAng = (p / petals) * Math.PI * 2 + Math.sin(p * 2.1) * 0.08;
+        const lenMod = 0.86 + 0.24 * Math.sin(p * 3.7);
+        const perp = baseAng + Math.PI / 2;
+        const depthBias = p % 2 === 0 ? 0.14 : -0.16;
+
+        for (let k = 0.15; k <= 1; k += 0.14) {
+          const rad = (coreR * 0.85 + k * (radius - coreR * 0.85)) * lenMod;
+          const halfW = Math.sin(k * Math.PI) * (radius * 0.22);
+          const zLift = Math.sin(k * Math.PI) * (radius * 0.32) + (p % 2 === 0 ? 3.5 : -3.5);
+
+          for (let s = -1; s <= 1; s += 0.5) {
+            const lx = Math.cos(baseAng) * rad + Math.cos(perp) * s * halfW;
+            const ly = Math.sin(baseAng) * rad + Math.sin(perp) * s * halfW;
+            const edgeShade = (1 - Math.abs(s) * 0.25) * (0.68 + 0.32 * k) + depthBias;
+            putLocal(lx, ly, zLift, k > 0.55 ? hexOuter : hexInner, edgeShade);
+          }
         }
       }
     }
 
-    // Flores variadas repartidas en 360°
-    const specs = [
-      { x: 0,    y: -155, z: 0,    s: 1.05, p: 14, out: "#fde047", inn: "#facc15", cen: "#78350f" },
-      { x: 95,   y: -120, z: 75,   s: 0.95, p: 10, out: "#fda4af", inn: "#fb7185", cen: "#9f1239" },
-      { x: -95,  y: -120, z: -75,  s: 0.95, p: 10, out: "#ddd6fe", inn: "#a78bfa", cen: "#5b21b6" },
-      { x: 0,    y: -115, z: 95,   s: 0.95, p: 8,  out: "#f8fafc", inn: "#e2e8f0", cen: "#eab308" },
-      { x: 0,    y: -115, z: -95,  s: 0.95, p: 12, out: "#fed7aa", inn: "#fb923c", cen: "#9a3412" },
-      { x: 135,  y: -55,  z: 45,   s: 0.9,  p: 10, out: "#fbcfe8", inn: "#f472b6", cen: "#9d174d" },
-      { x: -135, y: -55,  z: 45,   s: 0.9,  p: 12, out: "#fde047", inn: "#eab308", cen: "#713f12" },
-      { x: 135,  y: -55,  z: -45,  s: 0.9,  p: 8,  out: "#bae6fd", inn: "#38bdf8", cen: "#075985" },
-      { x: -135, y: -55,  z: -45,  s: 0.9,  p: 10, out: "#fda4af", inn: "#f43f5e", cen: "#881337" },
-      { x: 65,   y: 10,   z: 75,   s: 0.85, p: 8,  out: "#f8fafc", inn: "#cbd5e1", cen: "#f59e0b" },
-      { x: -65,  y: 10,   z: 75,   s: 0.85, p: 10, out: "#ddd6fe", inn: "#8b5cf6", cen: "#4c1d95" },
-      { x: 0,    y: 5,    z: -85,  s: 0.85, p: 12, out: "#fed7aa", inn: "#f97316", cen: "#7c2d12" }
-    ];
-
-    for (const f of specs) {
-      addFlowerCluster(f.x, f.y, f.z, f.s, f.p, f.out, f.inn, f.cen);
-      for (let k = 0; k <= 1; k += 0.06) {
-        const sx = f.x * (1 - k);
-        const sy = (f.y + 12) + (175 - (f.y + 12)) * k;
-        const sz = f.z * (1 - k);
-        push3D(sx, sy, sz, k > 0.6 ? "#15803d" : "#22c55e", 0.55);
+    // Espigas / tallos finos que asoman arriba como en la segunda foto
+    function addSpireStem(bx, by, bz, topX, topY, topZ, hexCol) {
+      for (let k = 0; k <= 1; k += 0.08) {
+        const x = bx + (topX - bx) * k + Math.sin(k * Math.PI * 2) * 3;
+        const y = by + (topY - by) * k;
+        const z = bz + (topZ - bz) * k;
+        push3D(x, y, z, hexCol, 0.5 + 0.35 * k);
+        if (k > 0.35 && k < 0.92) {
+          push3D(x + 4, y + 2, z, hexCol, 0.45);
+          push3D(x - 4, y + 2, z, hexCol, 0.45);
+        }
       }
     }
 
-    // Cono de tallos abajo
-    for (let i = 1; i <= 16; i++) {
-      const k = i / 16;
-      push3D(0, 175 + k * 85, 0, "#16a34a", 0.65);
+    // Flores distribuidas en 360° con variación de altura y profundidad
+    const flowers = [
+      { x: 0,    y: -150, z: 12,   r: 44, p: 14, out: "#fde047", inn: "#facc15", cen: "#78350f", tx: -0.2, ty: 0.0 },
+      { x: 92,   y: -115, z: 78,   r: 40, p: 10, out: "#fda4af", inn: "#fb7185", cen: "#881337", tx: -0.1, ty: 0.6 },
+      { x: -92,  y: -115, z: -78,  r: 40, p: 10, out: "#c4b5fd", inn: "#8b5cf6", cen: "#4c1d95", tx: -0.1, ty: -0.6 },
+      { x: 0,    y: -110, z: 98,   r: 39, p: 9,  out: "#f8fafc", inn: "#e2e8f0", cen: "#eab308", tx: 0.05, ty: 0.0 },
+      { x: 0,    y: -110, z: -98,  r: 39, p: 11, out: "#fed7aa", inn: "#fb923c", cen: "#7c2d12", tx: 0.05, ty: 3.14 },
+
+      { x: 132,  y: -52,  z: 48,   r: 38, p: 10, out: "#fbcfe8", inn: "#f472b6", cen: "#831843", tx: 0.12, ty: 0.8 },
+      { x: -132, y: -52,  z: 48,   r: 38, p: 12, out: "#fde047", inn: "#eab308", cen: "#713f12", tx: 0.12, ty: -0.8 },
+      { x: 132,  y: -52,  z: -48,  r: 38, p: 8,  out: "#bae6fd", inn: "#38bdf8", cen: "#0c4a6e", tx: 0.12, ty: 2.3 },
+      { x: -132, y: -52,  z: -48,  r: 38, p: 10, out: "#fda4af", inn: "#f43f5e", cen: "#881337", tx: 0.12, ty: -2.3 },
+
+      { x: 64,   y: 8,    z: 74,   r: 35, p: 9,  out: "#f8fafc", inn: "#cbd5e1", cen: "#d97706", tx: 0.2, ty: 0.5 },
+      { x: -64,  y: 8,    z: 74,   r: 35, p: 10, out: "#ddd6fe", inn: "#8b5cf6", cen: "#4c1d95", tx: 0.2, ty: -0.5 },
+      { x: 0,    y: 4,    z: -84,  r: 36, p: 11, out: "#fed7aa", inn: "#f97316", cen: "#7c2d12", tx: 0.2, ty: 3.14 }
+    ];
+
+    // Espigas altas asomando por encima del ramo
+    const spires = [
+      { bx: -55, by: -120, bz: 20,  tx: -85, ty: -215, tz: 30,  col: "#a5b4fc" },
+      { bx: 55,  by: -120, bz: -20, tx: 95,  ty: -210, tz: -35, col: "#f9a8d4" },
+      { bx: 0,   by: -130, bz: -30, tx: 10,  ty: -225, tz: -45, col: "#fde047" },
+      { bx: -95, by: -80,  bz: -40, tx: -145,ty: -170, tz: -55, col: "#86efac" }
+    ];
+
+    for (const sp of spires) {
+      addSpireStem(sp.bx, sp.by, sp.bz, sp.tx, sp.ty, sp.tz, sp.col);
     }
 
-    // Hojas verdes
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      const rx = Math.cos(a) * 105;
-      const rz = Math.sin(a) * 105;
-      for (let t = 0; t <= 1; t += 0.15) {
-        push3D(rx * (0.4 + 0.6 * t), 45 - t * 28, rz * (0.4 + 0.6 * t), t > 0.5 ? "#86efac" : "#22c55e", 0.55);
+    for (const f of flowers) {
+      addOrganicFlower(f.x, f.y, f.z, f.r, f.p, f.out, f.inn, f.cen, f.tx, f.ty);
+
+      // Tallo que converge hacia el amarre inferior del ramo
+      for (let k = 0; k <= 1; k += 0.06) {
+        const sx = f.x * (1 - k);
+        const sy = (f.y + f.r * 0.4) + (165 - (f.y + f.r * 0.4)) * k;
+        const sz = f.z * (1 - k);
+        push3D(sx, sy, sz, k > 0.65 ? "#15803d" : "#22c55e", 0.45 + 0.25 * (1 - k));
+      }
+    }
+
+    // Follaje verde en capas con sombras entre hojas
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const rx = Math.cos(a) * 108;
+      const rz = Math.sin(a) * 108;
+      const shadeFactor = 0.42 + 0.35 * ((Math.sin(a) + 1) * 0.5);
+      for (let tStep = 0; tStep <= 1; tStep += 0.14) {
+        push3D(
+          rx * (0.35 + 0.65 * tStep),
+          38 - tStep * 26 + Math.cos(i * 1.7) * 8,
+          rz * (0.35 + 0.65 * tStep),
+          tStep > 0.55 ? "#4ade80" : "#16a34a",
+          shadeFactor
+        );
+      }
+    }
+
+    // Cono de tallos abajo (estrechándose hacia la base)
+    for (let k = 0; k <= 1; k += 0.06) {
+      const y = 165 + k * 92;
+      const rCone = 34 * (1 - k * 0.84);
+      for (let a = 0; a < Math.PI * 2; a += 0.35) {
+        push3D(
+          Math.cos(a) * rCone,
+          y,
+          Math.sin(a) * rCone,
+          k > 0.7 ? "#15803d" : "#22c55e",
+          0.45 + 0.3 * Math.cos(a)
+        );
       }
     }
 
     // Listón alrededor del amarre
-    for (let a = 0; a < Math.PI * 2; a += 0.15) {
-      push3D(Math.cos(a) * 32, 175, Math.sin(a) * 32, "#fb7185", 0.85);
+    for (let a = 0; a < Math.PI * 2; a += 0.14) {
+      push3D(Math.cos(a) * 34, 165, Math.sin(a) * 34, "#fb7185", 0.78 + 0.2 * Math.cos(a));
     }
 
     const nameStr = "Nat";
@@ -282,10 +367,10 @@
       if (charIdx <= nameStr.length + subStr.length + 1) setTimeout(typeWriter, 180);
     }
 
-    const gridCols = 112;
-    const gridRows = 56;
-    const stepX = 7.4;
-    const stepY = 10.6;
+    const gridCols = 118;
+    const gridRows = 60;
+    const stepX = 7.2;
+    const stepY = 10.2;
 
     function render() {
       ctx.fillStyle = "#06060a";
@@ -295,7 +380,7 @@
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
-      for (const p of bgParticles) {
+      for (const p of bgDots) {
         p.y -= p.speed;
         if (p.y < 0) p.y = H;
         ctx.fillStyle = `rgba(255,255,255,${p.alpha})`;
@@ -308,9 +393,11 @@
       const open = Math.min(1, t / 65);
 
       const zBuffer = new Float32Array(gridCols * gridRows).fill(-Infinity);
-      const colorBuffer = new Array(gridCols * gridRows).fill(null);
-      const weightBuffer = new Float32Array(gridCols * gridRows).fill(0);
+      const rgbBuffer = new Array(gridCols * gridRows).fill(null);
+      const lightBuffer = new Float32Array(gridCols * gridRows).fill(0);
 
+      // Primera pasada: proyectar puntos y calcular Z-buffer
+      const projected = [];
       for (let i = 0; i < points3D.length; i++) {
         const pt = points3D[i];
         const px = pt.x * open;
@@ -322,7 +409,7 @@
 
         const persp = 560 / (560 + rz);
         const sx = W / 2 + rx * persp;
-        const sy = H / 2 - 20 + py * persp;
+        const sy = H / 2 - 12 + py * persp;
 
         const gx = Math.round((sx - (W - gridCols * stepX) / 2) / stepX);
         const gy = Math.round((sy - (H - gridRows * stepY) / 2) / stepY);
@@ -331,26 +418,35 @@
           const idx = gy * gridCols + gx;
           if (rz > zBuffer[idx]) {
             zBuffer[idx] = rz;
-            colorBuffer[idx] = pt.color;
-            weightBuffer[idx] = pt.weight;
+            rgbBuffer[idx] = pt.rgb;
+            lightBuffer[idx] = pt.light;
           }
+          projected.push({ gx, gy, rz, rgb: pt.rgb, light: pt.light });
         }
       }
 
+      // Segunda pasada: aplicar sombra de oclusión suave si hay puntos más cercanos justo encima/delante
       const startX = (W - gridCols * stepX) / 2;
       const startY = (H - gridRows * stepY) / 2;
 
       for (let gy = 0; gy < gridRows; gy++) {
         for (let gx = 0; gx < gridCols; gx++) {
           const idx = gy * gridCols + gx;
-          const col = colorBuffer[idx];
-          if (!col) continue;
+          const baseRgb = rgbBuffer[idx];
+          if (!baseRgb) continue;
 
-          const depthNorm = Math.max(0, Math.min(1, (zBuffer[idx] + 150) / 300));
-          const intensity = Math.max(0, Math.min(0.99, weightBuffer[idx] * (0.65 + 0.35 * depthNorm)));
-          const ch = ramp[Math.floor(intensity * ramp.length)];
+          const zHere = zBuffer[idx];
+          let occ = 0;
+          // Revisar vecino superior y lateral cercano en Z para sombra entre flores
+          if (gy > 0 && zBuffer[(gy - 1) * gridCols + gx] > zHere + 4) occ += 0.22;
+          if (gx > 0 && zBuffer[gy * gridCols + (gx - 1)] > zHere + 8) occ += 0.14;
+          if (gx < gridCols - 1 && zBuffer[gy * gridCols + (gx + 1)] > zHere + 8) occ += 0.10;
 
-          ctx.fillStyle = col;
+          const depthNorm = Math.max(0, Math.min(1, (zHere + 140) / 280));
+          const shadeFactor = Math.max(0.28, Math.min(1.05, lightBuffer[idx] * (0.55 + 0.45 * depthNorm) - occ));
+          const ch = ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(shadeFactor * ramp.length)))];
+
+          ctx.fillStyle = shadeRgb(baseRgb, shadeFactor);
           ctx.fillText(ch, startX + gx * stepX, startY + gy * stepY);
         }
       }
