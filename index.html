@@ -7,7 +7,7 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: #050509;
+      background: #06060a;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
@@ -21,7 +21,7 @@
     #intro {
       position: fixed;
       inset: 0;
-      background: #050509;
+      background: #06060a;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -179,148 +179,206 @@
     audio.volume = 0.7;
     audio.addEventListener("ended", function() { cambiarCancion(1); });
 
+    // --- Ramo ASCII 3D con rotación continua en 360° y rejilla de caracteres ---
     const canvas = document.getElementById("c");
     const ctx = canvas.getContext("2d");
-    const W = 900, H = 680;
+    const W = 920, H = 680;
     canvas.width = W;
     canvas.height = H;
 
-    const bgDots = Array.from({ length: 120 }, () => ({
+    const bgParticles = Array.from({ length: 140 }, () => ({
       x: Math.random() * W,
       y: Math.random() * H,
-      c: Math.random() > 0.7 ? "+" : (Math.random() > 0.4 ? "*" : "."),
-      speed: 0.18 + Math.random() * 0.35,
-      alpha: 0.2 + Math.random() * 0.45
+      c: Math.random() > 0.78 ? "+" : (Math.random() > 0.45 ? "*" : "."),
+      speed: 0.2 + Math.random() * 0.4,
+      alpha: 0.22 + Math.random() * 0.5
     }));
 
-    const cells = [];
-    const cols = 104;
-    const rows = 60;
-    const cellW = 6.8;
-    const cellH = 9.2;
+    const points3D = [];
+    const ramp = ".:-=+*#%@";
 
-    const flowers = [
-      { kind: "sunflower", x: 0.0,   y: -0.44, r: 0.21, c1: "#fde047", c2: "#78350f" },
-      { kind: "sunflower", x: -0.40, y: -0.24, r: 0.20, c1: "#facc15", c2: "#78350f" },
-      { kind: "sunflower", x: 0.40,  y: -0.24, r: 0.20, c1: "#facc15", c2: "#78350f" },
-      { kind: "sunflower", x: 0.0,   y: 0.10,  r: 0.19, c1: "#fde047", c2: "#92400e" },
+    function push3D(x, y, z, color, weight) {
+      points3D.push({ x, y, z, color, weight });
+    }
 
-      { kind: "rose",      x: -0.21, y: -0.36, r: 0.19, c1: "#fda4af", c2: "#be123c" },
-      { kind: "rose",      x: 0.21,  y: -0.36, r: 0.19, c1: "#fb7185", c2: "#9f1239" },
-      { kind: "rose",      x: -0.54, y: 0.04,  r: 0.18, c1: "#fb7185", c2: "#be123c" },
-      { kind: "rose",      x: 0.54,  y: 0.04,  r: 0.18, c1: "#fda4af", c2: "#be123c" },
-      { kind: "rose",      x: -0.24, y: 0.18,  r: 0.17, c1: "#f9a8d4", c2: "#be185d" },
-      { kind: "rose",      x: 0.24,  y: 0.18,  r: 0.17, c1: "#f472b6", c2: "#9d174d" },
+    // Girasol volumétrico en 3D
+    function buildSunflower3D(cx, cy, cz, scale, pitch, yaw) {
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const cyw = Math.cos(yaw), syw = Math.sin(yaw);
 
-      { kind: "tulip",     x: -0.66, y: -0.38, r: 0.18, c1: "#ddd6fe", c2: "#8b5cf6" },
-      { kind: "tulip",     x: 0.66,  y: -0.38, r: 0.18, c1: "#fed7aa", c2: "#f97316" },
-      { kind: "tulip",     x: 0.0,   y: -0.15, r: 0.17, c1: "#fbcfe8", c2: "#db2777" },
-      { kind: "tulip",     x: -0.75, y: -0.06, r: 0.17, c1: "#fed7aa", c2: "#ea580c" },
-      { kind: "tulip",     x: 0.75,  y: -0.06, r: 0.17, c1: "#ddd6fe", c2: "#7c3aed" }
-    ];
-
-    for (let r = 0; r < rows; r++) {
-      const v = r / (rows - 1);
-      let halfWidth;
-      if (v < 0.62) {
-        const cupT = v / 0.62;
-        halfWidth = 0.22 + Math.sin(cupT * Math.PI * 0.78) * 0.78;
-      } else {
-        const coneT = (v - 0.62) / 0.38;
-        halfWidth = Math.max(0.05, 0.66 * (1 - coneT * 0.88));
+      function addLoc(lx, ly, lz, col, w) {
+        const y1 = ly * cp - lz * sp;
+        const z1 = ly * sp + lz * cp;
+        const x2 = lx * cyw + z1 * syw;
+        const z2 = -lx * syw + z1 * cyw;
+        push3D(cx + x2 * scale, cy + y1 * scale, cz + z2 * scale, col, w);
       }
 
-      for (let c = 0; c < cols; c++) {
-        const u = ((c / (cols - 1)) * 2 - 1) / Math.max(0.08, halfWidth);
-        if (Math.abs(u) > 1) continue;
+      // Centro abombado
+      for (let i = 0; i < 120; i++) {
+        const r = Math.sqrt(i / 120) * 24;
+        const a = i * 2.39996;
+        const dome = Math.sqrt(Math.max(0, 1 - (r * r) / (25 * 25))) * 12;
+        addLoc(Math.cos(a) * r, Math.sin(a) * r, dome, i % 3 === 0 ? "#b45309" : "#78350f", 0.75);
+      }
 
-        const x = (c - (cols - 1) / 2) * cellW;
-        const y = (r - (rows - 1) / 2) * cellH - 12;
-        const distFromCenter = Math.hypot(x, y);
-
-        if (v >= 0.62) {
-          const coneT = (v - 0.62) / 0.38;
-          const isRibbon = Math.abs(coneT - 0.12) < 0.08 && Math.abs(u) < 0.76;
-          const isStem = Math.abs(u) < 0.72 && ((c + r) % 2 === 0);
-
-          if (isRibbon) {
-            cells.push({
-              x, y, distFromCenter,
-              color: Math.abs(u) < 0.22 ? "#fecdd3" : "#fb7185",
-              c: Math.abs(u) < 0.22 ? "@" : "#"
-            });
-          } else if (isStem) {
-            cells.push({
-              x, y, distFromCenter,
-              color: (c % 4 === 0) ? "#86efac" : "#22c55e",
-              c: coneT > 0.5 ? "/" : "|"
-            });
-          } else {
-            cells.push({
-              x, y, distFromCenter,
-              color: Math.abs(u) > 0.86 ? "#e2e8f0" : "#15803d",
-              c: Math.abs(u) > 0.86 ? (u < 0 ? "\\" : "/") : "*"
-            });
-          }
-          continue;
-        }
-
-        const ny = (v - 0.31) * 2.1;
-        const nx = (c - (cols - 1) / 2) / ((cols - 1) * 0.42);
-
-        let chosenColor = "#16a34a";
-        let chosenChar = "*";
-
-        for (let i = 0; i < flowers.length; i++) {
-          const f = flowers[i];
-          const dx = nx - f.x;
-          const dy = ny - f.y;
-          const d = Math.hypot(dx, dy);
-
-          if (d <= f.r) {
-            const angle = Math.atan2(dy, dx);
-            if (f.kind === "sunflower") {
-              if (d < f.r * 0.35) {
-                chosenColor = f.c2;
-                chosenChar = (r + c) % 2 === 0 ? "@" : "#";
-              } else {
-                const petalWave = Math.cos(angle * 14);
-                chosenColor = petalWave > -0.15 ? f.c1 : "#eab308";
-                chosenChar = petalWave > 0.25 ? "#" : (petalWave > -0.35 ? "*" : ":");
-              }
-            } else if (f.kind === "rose") {
-              const swirl = Math.sin(d * 52 - angle * 3);
-              chosenColor = swirl > -0.15 ? f.c1 : f.c2;
-              chosenChar = swirl > 0.35 ? "@" : (swirl > -0.25 ? "#" : "%");
-            } else if (f.kind === "tulip") {
-              // Copa de tulipán más natural: base redondeada y borde superior en V/onda suave
-              const cupShape = Math.cos(angle * 3) * 0.25 - dy * 1.4;
-              chosenColor = cupShape > -0.05 ? f.c1 : f.c2;
-              chosenChar = cupShape > 0.35 ? "#" : (cupShape > -0.25 ? "*" : "+");
-            }
-            break;
+      // Pétalos en doble capa con curvatura 3D
+      const petals = 16;
+      for (let p = 0; p < petals; p++) {
+        const ang = (p / petals) * Math.PI * 2;
+        const perp = ang + Math.PI / 2;
+        const layerOffset = p % 2 === 0 ? 4 : -4;
+        for (let k = 0; k <= 1; k += 0.12) {
+          const len = 22 + k * 52;
+          const halfW = Math.sin(k * Math.PI) * 9.5;
+          for (let s = -1; s <= 1; s += 0.4) {
+            const lx = Math.cos(ang) * len + Math.cos(perp) * s * halfW;
+            const ly = Math.sin(ang) * len + Math.sin(perp) * s * halfW;
+            const lz = Math.sin(k * Math.PI) * 11 + layerOffset;
+            const col = p % 2 === 0 ? "#fde047" : "#facc15";
+            addLoc(lx, ly, lz, col, 0.55 + k * 0.4);
           }
         }
+      }
+    }
 
-        if (chosenColor === "#16a34a" && chosenChar === "*") {
-          const leafPattern = (r * 3 + c * 5) % 7;
-          if (leafPattern === 0) {
-            chosenColor = "#86efac";
-            chosenChar = "+";
-          } else if (leafPattern < 4) {
-            chosenColor = "#22c55e";
-            chosenChar = "*";
-          } else {
-            chosenColor = "#15803d";
-            chosenChar = ":";
+    // Rosa en espiral 3D
+    function buildRose3D(cx, cy, cz, scale, pitch, yaw, cBright, cMid, cDark) {
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const cyw = Math.cos(yaw), syw = Math.sin(yaw);
+
+      function addLoc(lx, ly, lz, col, w) {
+        const y1 = ly * cp - lz * sp;
+        const z1 = ly * sp + lz * cp;
+        const x2 = lx * cyw + z1 * syw;
+        const z2 = -lx * syw + z1 * cyw;
+        push3D(cx + x2 * scale, cy + y1 * scale, cz + z2 * scale, col, w);
+      }
+
+      for (let i = 0; i < 200; i++) {
+        const k = i / 200;
+        const ang = k * Math.PI * 12;
+        const rad = 3 + k * 34;
+        const ripple = Math.sin(ang * 3) * (3 + k * 5);
+        const z = (1 - k) * 24 + Math.cos(ang * 2) * 4;
+        const col = k < 0.35 ? cDark : (k < 0.72 ? cMid : cBright);
+        addLoc(Math.cos(ang) * (rad + ripple), Math.sin(ang) * (rad + ripple), z, col, 0.45 + k * 0.5);
+      }
+    }
+
+    // Tulipán 3D con pétalos envolventes
+    function buildTulip3D(cx, cy, cz, scale, pitch, yaw, cLight, cDeep) {
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const cyw = Math.cos(yaw), syw = Math.sin(yaw);
+
+      function addLoc(lx, ly, lz, col, w) {
+        const y1 = ly * cp - lz * sp;
+        const z1 = ly * sp + lz * cp;
+        const x2 = lx * cyw + z1 * syw;
+        const z2 = -lx * syw + z1 * cyw;
+        push3D(cx + x2 * scale, cy + y1 * scale, cz + z2 * scale, col, w);
+      }
+
+      for (let p = 0; p < 6; p++) {
+        const baseA = (p / 6) * Math.PI * 2;
+        for (let h = 0; h <= 1; h += 0.1) {
+          const r = Math.sin(h * Math.PI * 0.88) * 24;
+          const y = 20 - h * 54;
+          for (let w = -0.6; w <= 0.6; w += 0.3) {
+            const a = baseA + w * 0.85;
+            addLoc(Math.cos(a) * r, y, Math.sin(a) * r, p % 2 === 0 ? cLight : cDeep, 0.5 + h * 0.45);
           }
         }
+      }
+    }
 
-        cells.push({
-          x, y, distFromCenter,
-          color: chosenColor,
-          c: chosenChar
-        });
+    // Tallos que bajan hacia el amarre inferior del ramo
+    function buildStem3D(sx, sy, sz) {
+      const tieX = 0, tieY = 175, tieZ = 0;
+      for (let i = 0; i <= 34; i++) {
+        const k = i / 34;
+        const x = sx + (tieX - sx) * k + Math.sin(k * Math.PI) * (sx * 0.08);
+        const y = sy + (tieY - sy) * k;
+        const z = sz + (tieZ - sz) * k;
+        push3D(x, y, z, k > 0.5 ? "#22c55e" : "#4ade80", 0.55);
+      }
+      // Punta inferior del ramo (cono de tallos)
+      for (let i = 1; i <= 16; i++) {
+        const k = i / 16;
+        push3D(sx * 0.12 * (1 - k), tieY + k * 85, sz * 0.12 * (1 - k), "#16a34a", 0.65);
+      }
+    }
+
+    // Hojas verdes en 3D
+    function buildLeaf3D(ox, oy, oz, side, angle) {
+      const ca = Math.cos(angle), sa = Math.sin(angle);
+      for (let k = 0; k <= 1; k += 0.1) {
+        const len = k * 90;
+        const width = Math.sin(k * Math.PI) * 22;
+        for (let w = -width; w <= width; w += 9) {
+          const lx = side * len;
+          const ly = w * 0.5;
+          push3D(
+            ox + lx * ca - ly * sa,
+            oy + lx * sa + ly * ca,
+            oz + Math.sin(k * Math.PI) * 14,
+            Math.abs(w) < width * 0.25 ? "#86efac" : "#22c55e",
+            0.55
+          );
+        }
+      }
+    }
+
+    // Muchas flores repartidas en 360° alrededor del ramo
+    const bouquet3D = [
+      // Centro y anillo superior
+      { type: "sunflower", x: 0,    y: -165, z: 10,   s: 1.0,  p: -0.2, yw: 0.0 },
+      { type: "sunflower", x: 95,   y: -135, z: 75,   s: 0.9,  p: -0.1, yw: 0.6 },
+      { type: "sunflower", x: -95,  y: -135, z: -75,  s: 0.9,  p: -0.1, yw: -0.6 },
+      { type: "rose",      x: 0,    y: -125, z: 95,   s: 0.95, p: 0.1,  yw: 0.0,  c1: "#fda4af", c2: "#fb7185", c3: "#9f1239" },
+      { type: "rose",      x: 0,    y: -125, z: -95,  s: 0.95, p: 0.1,  yw: 3.14, c1: "#fb7185", c2: "#f43f5e", c3: "#881337" },
+      { type: "tulip",     x: 130,  y: -150, z: -45,  s: 0.92, p: 0.05, yw: 1.1,  c1: "#ddd6fe", c2: "#8b5cf6" },
+      { type: "tulip",     x: -130, y: -150, z: 45,   s: 0.92, p: 0.05, yw: -1.1, c1: "#fed7aa", c2: "#f97316" },
+
+      // Anillo medio en 360°
+      { type: "rose",      x: 125,  y: -65,  z: 55,   s: 0.92, p: 0.12, yw: 0.8,  c1: "#fbcfe8", c2: "#f472b6", c3: "#9d174d" },
+      { type: "rose",      x: -125, y: -65,  z: 55,   s: 0.92, p: 0.12, yw: -0.8, c1: "#fda4af", c2: "#e11d48", c3: "#881337" },
+      { type: "rose",      x: 125,  y: -65,  z: -55,  s: 0.92, p: 0.12, yw: 2.3,  c1: "#fda4af", c2: "#fb7185", c3: "#9f1239" },
+      { type: "rose",      x: -125, y: -65,  z: -55,  s: 0.92, p: 0.12, yw: -2.3, c1: "#fbcfe8", c2: "#f472b6", c3: "#9d174d" },
+      { type: "sunflower", x: 0,    y: -55,  z: 110,  s: 0.9,  p: 0.15, yw: 0.0 },
+      { type: "sunflower", x: 0,    y: -55,  z: -110, s: 0.9,  p: 0.15, yw: 3.14 },
+      { type: "tulip",     x: 165,  y: -45,  z: 0,    s: 0.88, p: 0.1,  yw: 1.57, c1: "#fed7aa", c2: "#ea580c" },
+      { type: "tulip",     x: -165, y: -45,  z: 0,    s: 0.88, p: 0.1,  yw: -1.57,c1: "#ddd6fe", c2: "#7c3aed" },
+
+      // Anillo inferior de flores
+      { type: "rose",      x: 65,   y: 15,   z: 75,   s: 0.84, p: 0.2,  yw: 0.5,  c1: "#fda4af", c2: "#fb7185", c3: "#be123c" },
+      { type: "rose",      x: -65,  y: 15,   z: 75,   s: 0.84, p: 0.2,  yw: -0.5, c1: "#fbcfe8", c2: "#f472b6", c3: "#be185d" },
+      { type: "tulip",     x: 0,    y: 10,   z: -85,  s: 0.85, p: 0.2,  yw: 3.14, c1: "#ddd6fe", c2: "#8b5cf6" },
+      { type: "sunflower", x: 85,   y: 5,    z: -60,  s: 0.82, p: 0.18, yw: 2.2 },
+      { type: "sunflower", x: -85,  y: 5,    z: -60,  s: 0.82, p: 0.18, yw: -2.2 }
+    ];
+
+    for (const f of bouquet3D) {
+      buildStem3D(f.x, f.y + 15, f.z);
+      if (f.type === "sunflower") buildSunflower3D(f.x, f.y, f.z, f.s, f.p, f.yw);
+      else if (f.type === "rose") buildRose3D(f.x, f.y, f.z, f.s, f.p, f.yw, f.c1, f.c2, f.c3);
+      else if (f.type === "tulip") buildTulip3D(f.x, f.y, f.z, f.s, f.p, f.yw, f.c1, f.c2);
+    }
+
+    // Hojas alrededor en distintas orientaciones
+    buildLeaf3D(-85, 55, 45,  -1, 0.35);
+    buildLeaf3D(85,  55, 45,   1, -0.35);
+    buildLeaf3D(-85, 55, -45, -1, -0.35);
+    buildLeaf3D(85,  55, -45,  1, 0.35);
+    buildLeaf3D(-125, 10, 0,  -1, 0.15);
+    buildLeaf3D(125,  10, 0,   1, -0.15);
+
+    // Listón / moño alrededor del amarre en 3D
+    for (let a = 0; a < Math.PI * 2; a += 0.14) {
+      const rx = Math.cos(a) * 34;
+      const rz = Math.sin(a) * 34;
+      for (let dy = -7; dy <= 7; dy += 4.5) {
+        push3D(rx, 175 + dy, rz, dy === 0 ? "#fecdd3" : "#fb7185", 0.85);
       }
     }
 
@@ -337,33 +395,80 @@
       if (charIdx <= nameStr.length + subStr.length + 1) setTimeout(typeWriter, 180);
     }
 
+    // Rejilla ASCII para dar el estilo de caracteres densos como en la segunda foto
+    const gridCols = 112;
+    const gridRows = 56;
+    const stepX = 7.4;
+    const stepY = 10.6;
+
     function render() {
-      ctx.fillStyle = "#050509";
+      ctx.fillStyle = "#06060a";
       ctx.fillRect(0, 0, W, H);
 
       ctx.font = "bold 10px 'Courier New', monospace";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
-      for (const d of bgDots) {
-        d.y -= d.speed;
-        if (d.y < 0) d.y = H;
-        ctx.fillStyle = `rgba(255,255,255,${d.alpha})`;
-        ctx.fillText(d.c, d.x, d.y);
+      // Estrellas / partículas de fondo
+      for (const p of bgParticles) {
+        p.y -= p.speed;
+        if (p.y < 0) p.y = H;
+        ctx.fillStyle = `rgba(255,255,255,${p.alpha})`;
+        ctx.fillText(p.c, p.x, p.y);
       }
 
-      const revealRadius = Math.min(720, t * 12);
-      const swayX = Math.sin(t * 0.022) * 5;
-      const scaleX = 0.95 + Math.cos(t * 0.016) * 0.05;
+      // Rotación continua en 360°
+      const rotY = t * 0.022;
+      const cosY = Math.cos(rotY);
+      const sinY = Math.sin(rotY);
+      const open = Math.min(1, t / 65);
 
-      for (let i = 0; i < cells.length; i++) {
-        const cell = cells[i];
-        if (cell.distFromCenter > revealRadius) continue;
+      const zBuffer = new Float32Array(gridCols * gridRows).fill(-Infinity);
+      const colorBuffer = new Array(gridCols * gridRows).fill(null);
+      const weightBuffer = new Float32Array(gridCols * gridRows).fill(0);
 
-        const sx = W / 2 + cell.x * scaleX + swayX;
-        const sy = H / 2 + cell.y;
-        ctx.fillStyle = cell.color;
-        ctx.fillText(cell.c, sx, sy);
+      for (let i = 0; i < points3D.length; i++) {
+        const pt = points3D[i];
+        const px = pt.x * open;
+        const py = pt.y * (0.65 + 0.35 * open);
+        const pz = pt.z * open;
+
+        const rx = px * cosY + pz * sinY;
+        const rz = -px * sinY + pz * cosY;
+
+        const persp = 560 / (560 + rz);
+        const sx = W / 2 + rx * persp;
+        const sy = H / 2 - 20 + py * persp;
+
+        const gx = Math.round((sx - (W - gridCols * stepX) / 2) / stepX);
+        const gy = Math.round((sy - (H - gridRows * stepY) / 2) / stepY);
+
+        if (gx >= 0 && gx < gridCols && gy >= 0 && gy < gridRows) {
+          const idx = gy * gridCols + gx;
+          if (rz > zBuffer[idx]) {
+            zBuffer[idx] = rz;
+            colorBuffer[idx] = pt.color;
+            weightBuffer[idx] = pt.weight;
+          }
+        }
+      }
+
+      const startX = (W - gridCols * stepX) / 2;
+      const startY = (H - gridRows * stepY) / 2;
+
+      for (let gy = 0; gy < gridRows; gy++) {
+        for (let gx = 0; gx < gridCols; gx++) {
+          const idx = gy * gridCols + gx;
+          const col = colorBuffer[idx];
+          if (!col) continue;
+
+          const depthNorm = Math.max(0, Math.min(1, (zBuffer[idx] + 150) / 300));
+          const intensity = Math.max(0, Math.min(0.99, weightBuffer[idx] * (0.65 + 0.35 * depthNorm)));
+          const ch = ramp[Math.floor(intensity * ramp.length)];
+
+          ctx.fillStyle = col;
+          ctx.fillText(ch, startX + gx * stepX, startY + gy * stepY);
+        }
       }
 
       t++;
